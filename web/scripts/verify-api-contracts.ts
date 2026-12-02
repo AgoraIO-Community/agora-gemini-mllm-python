@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import nextConfig from '../next.config'
+import { buildStartOptions, DEFAULT_MODEL, MODELS } from '../src/lib/models'
 import { getConfig, startAgent, stopAgent } from '../src/services/api'
 
 type Rewrite = {
@@ -134,7 +135,7 @@ async function verifyApiClientRequests() {
       assert(body.rtcUid === 9999, 'POST /api/startAgent should include rtcUid')
       assert(body.userUid === 1234, 'POST /api/startAgent should include userUid')
       startBodies.push(body)
-      assert(body.model === 'gemini-4-live', 'POST /api/startAgent should include the gemini-4-live model ID')
+      assert(typeof body.model === 'string', 'POST /api/startAgent should include the selected model ID')
 
       return Response.json({
         code: 0,
@@ -161,16 +162,28 @@ async function verifyApiClientRequests() {
     const config = await getConfig({ uid: 1234, channel: 'test-channel' })
     assert(config.token === 'stub-token', 'GET /api/get_config should return response data')
 
-    const agentId = await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live' })
+    const agentId = await startAgent('test-channel', 9999, 1234, buildStartOptions(DEFAULT_MODEL, undefined))
     assert(agentId === 'mock-agent-id', 'POST /api/startAgent should return the agent id')
+    assert(startBodies[0].model === 'gemini-4-live', 'POST /api/startAgent should send gemini-4-live by default')
     assert(!('thinkingLevel' in startBodies[0]), 'POST /api/startAgent should omit thinkingLevel when unset')
-    await startAgent('test-channel', 9999, 1234, { model: 'gemini-4-live', thinkingLevel: 'medium' })
-    assert(startBodies[1].thinkingLevel === 'medium', 'POST /api/startAgent should send the selected thinkingLevel')
+
+    // Each dropdown option sends its own model id; a thinking level is sent only for models that take one.
+    for (const { id } of MODELS) {
+      const before = startBodies.length
+      await startAgent('test-channel', 9999, 1234, buildStartOptions(id, 'low'))
+      const body = startBodies[before]
+      assert(body.model === id, `POST /api/startAgent should send model ${id}`)
+      if (id === 'models/gemini-3.8-live') {
+        assert(!('thinkingLevel' in body), 'POST /api/startAgent must never send thinkingLevel for models/gemini-3.8-live')
+      } else {
+        assert(body.thinkingLevel === 'low', `POST /api/startAgent should send thinkingLevel for ${id}`)
+      }
+    }
 
     await stopAgent(agentId)
 
     assert(
-      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', '/api/startAgent', '/api/startAgent', '/api/stopAgent']),
+      JSON.stringify(seenPaths) === JSON.stringify(['/api/get_config', ...Array(1 + MODELS.length).fill('/api/startAgent'), '/api/stopAgent']),
       'API client should call the unversioned /api paths',
     )
   } finally {

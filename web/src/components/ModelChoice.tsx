@@ -1,37 +1,48 @@
 'use client';
 
-// This recipe is conversational only and always uses gemini-4-live (Gemini Live).
-// Live translation has its own quickstart:
-// agora-gemini-4-live-translate-python.
-export const DEMO_MODEL = 'gemini-4-live' as const;
-export type DemoModel = typeof DEMO_MODEL;
-export const MODEL_LABEL = 'Gemini 4 Live';
+import {
+  MODELS, THINKING_STOPS, modelSupportsThinking,
+  type DemoModel, type ThinkingLevel,
+} from '@/lib/models';
+import { cn } from '@/lib/utils';
+import { ModelSelect } from './ModelSelect';
 
-// gemini-4-live thinking levels, sent as mllm.params.thinking_level. Leaving
-// it unset omits the param so the model uses its default.
-export const THINKING_LEVELS = [
-  { level: 'low', label: 'Low' },
-  { level: 'medium', label: 'Medium' },
-  { level: 'high', label: 'High' },
-] as const;
-export type ThinkingLevel = (typeof THINKING_LEVELS)[number]['level'];
+export { DEFAULT_MODEL, type DemoModel, type ThinkingLevel } from '@/lib/models';
+
+const lastStop = THINKING_STOPS.length - 1;
 
 export function ModelChoice({
-  thinkingLevel, onThinkingLevelChange, disabled = false,
+  model, onModelChange, thinkingLevel, onThinkingLevelChange, disabled = false,
 }: {
+  model: DemoModel;
+  onModelChange: (model: DemoModel) => void;
   thinkingLevel: ThinkingLevel | undefined;
   onThinkingLevelChange: (level: ThinkingLevel | undefined) => void;
   disabled?: boolean;
 }) {
-  return <div className="mt-6 w-full space-y-2 text-left">
-    <p className="text-sm font-medium text-white">{MODEL_LABEL}</p>
-    <p className="text-xs text-muted-foreground">Voice assistant that greets you first. Pick a thinking level to trade latency for reasoning.</p>
-    <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>
-    <select id="thinking-level" value={thinkingLevel ?? ''} disabled={disabled}
-      onChange={event => onThinkingLevelChange(event.target.value === '' ? undefined : event.target.value as ThinkingLevel)}
-      className="w-full rounded-lg border border-[#444] bg-[#101010] px-3 py-2 text-sm text-white disabled:opacity-60">
-      <option value="">Default (not sent)</option>
-      {THINKING_LEVELS.map(({ level, label }) => <option key={level} value={level}>{label}</option>)}
-    </select>
+  const stopIndex = Math.max(0, THINKING_STOPS.findIndex(({ level }) => level === thinkingLevel));
+  const stopLabel = THINKING_STOPS[stopIndex].label;
+
+  return <div className="w-full space-y-5 text-left">
+    <ModelSelect label="Model" options={MODELS} value={model} onChange={onModelChange} disabled={disabled} />
+    {modelSupportsThinking(model) ? <div className="space-y-2">
+      <div className="flex items-baseline justify-between">
+        <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>
+        <output htmlFor="thinking-level" className="text-sm font-medium text-primary">{stopLabel}</output>
+      </div>
+      <div className="relative">
+        <input id="thinking-level" type="range" min={0} max={lastStop} step={1}
+          value={stopIndex} disabled={disabled}
+          aria-valuetext={stopLabel}
+          onChange={event => onThinkingLevelChange(THINKING_STOPS[Number(event.target.value)].level)}
+          style={{ ['--slider-fill' as string]: `${(stopIndex / lastStop) * 100}%` }}
+          className="step-slider" />
+      </div>
+      <div aria-hidden className="relative h-4 text-xs text-muted-foreground">
+        {THINKING_STOPS.map(({ label }, i) => <span key={label}
+          style={i === 0 ? { left: 0 } : i === lastStop ? { right: 0 } : { left: `calc(8px + (100% - 16px) * ${i / lastStop})` }}
+          className={cn('absolute whitespace-nowrap', i > 0 && i < lastStop && '-translate-x-1/2', i === stopIndex && 'font-medium text-white')}>{label}</span>)}
+      </div>
+    </div> : null}
   </div>;
 }
