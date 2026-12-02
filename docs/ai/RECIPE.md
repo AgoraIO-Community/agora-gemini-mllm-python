@@ -47,14 +47,12 @@ This base recipe provides a copyable split-process starter with:
 - Python FastAPI token generation and managed agent lifecycle.
 - Next.js browser UI with RTC audio, RTM events, transcript, metrics, and connection status.
 - Rewrite-only `/api/*` browser facade that hides backend placement.
-- One Gemini Live MLLM (`gemini-4-live`) handles voice end to end; live translation is the separate `agora-gemini-4-live-translate-python` recipe; there is no separate STT, LLM, or TTS stage.
+- One Gemini Live MLLM (`gemini-4-live`) handles voice end to end.
 - Contract and local smoke verification that do not require live Agora calls.
 
 ## Baseline Implementation Guidance
 
-This Gemini demo is adapted from the Python-backed Agora quickstart. Use its source and progressive disclosure docs as the starting point for further customization.
-
-Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK builder fields, token behavior, and RTM event details can drift. For a new baseline implementation, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
+Use this repo's source and the progressive disclosure docs as the starting point for customization. Do not recreate the Agora ConvoAI integration from memory, since provider schemas, SDK fields, token behavior, and RTM events can drift. To build a new baseline, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
 
 ## Extension Points
 
@@ -100,7 +98,6 @@ Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK bui
 
 - This recipe targets the Gemini Live model `gemini-4-live` and requires `agora-agents==2.16.0` or newer from PyPI.
 - Do not hand-roll the URL, voice, or headers. The SDK sends the Gemini Live body (`advanced_features.enable_mllm: true` with no `mllm.enable`, url `https://generativelanguage.googleapis.com`, voice `Puck`, `parameters.audio_scenario: "default"`) and handles host routing and headers from the model name alone.
-- Live translation (`gemini-4-live-translate`) is not part of this recipe; see `agora-gemini-4-live-translate-python`.
 - `gemini-4-live` sends `AGENT_GREETING` (`mllm.greeting_message`, spoken first) and `AGENT_INSTRUCTIONS` (`mllm.params.instructions`).
 - `gemini-4-live` takes an optional `thinking_level` (`low`, `medium`, `high`), sent as `mllm.params.thinking_level` and omitted when unset (model default).
 

@@ -1,6 +1,6 @@
 # agora-gemini-mllm-python — Repo Card
 
-> Gemini Live gemini-4-live conversational demo (optional thinking level; live translation is in agora-gemini-4-live-translate-python): Next.js client + FastAPI backend using the published `agora-agents==2.16.0` Agora Agent SDK.
+> Gemini Live gemini-4-live voice agent demo (optional thinking level): Next.js client + FastAPI backend using the published `agora-agents==2.16.0` Agora Agent SDK.
 
 ## Identity
 

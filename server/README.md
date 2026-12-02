@@ -76,7 +76,7 @@ agora project use my-first-voice-agent
 agora project env write .env.local
 ```
 
-**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM. The browser always uses `gemini-4-live`, with an optional `thinkingLevel` (`low`, `medium`, or `high`). Live translation has its own quickstart: [agora-gemini-4-live-translate-python](https://github.com/AgoraIO-Community/agora-gemini-4-live-translate-python). The FastAPI sample uses `AsyncAgora`; the SDK handles host routing and headers for the Gemini Live models automatically. `agora-agents==2.16.0` is installed from PyPI by `bash scripts/setup_venv.sh`.
+**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM. The browser always uses `gemini-4-live`, with an optional `thinkingLevel` (`low`, `medium`, or `high`). The FastAPI sample uses `AsyncAgora`; the SDK handles host routing and headers for the Gemini Live models automatically. `agora-agents==2.16.0` is installed from PyPI by `bash scripts/setup_venv.sh`.
 
 ### 2. Install Dependencies
 

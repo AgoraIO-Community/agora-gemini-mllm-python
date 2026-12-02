@@ -64,8 +64,7 @@ The same token grants RTC and RTM privileges.
 ## Gemini MLLM Agent Payload
 
 `server/src/agent.py` uses the SDK builder with one `GeminiLive` provider.
-`model` must be `gemini-4-live` (any other value is rejected with 400; live translation is in
-`agora-gemini-4-live-translate-python`). `thinkingLevel` (`low`, `medium`, `high`) is optional and
+`model` must be `gemini-4-live` (any other value is rejected with 400). `thinkingLevel` (`low`, `medium`, `high`) is optional and
 any other value is rejected with 400; unset omits `mllm.params.thinking_level` (model default). `gemini-4-live` sends
 the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
 speaks first. No VAD settings. The `/join` body is the SDK's GA Gemini Live body: `advanced_features {enable_mllm, enable_rtm}`,
