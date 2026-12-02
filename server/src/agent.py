@@ -11,22 +11,35 @@ from typing import Any, Dict, Optional
 from agora_agent import Area, AsyncAgora
 from agora_agent.agentkit import Agent as AgoraAgent
 from agora_agent.agentkit import GeminiLive
-from agora_agent.agentkit.preview import GeminiLiveModels, PreviewFeatures, create_preview_session_clients
+from agora_agent.agentkit.preview import PreviewFeatures, create_preview_session_clients
+from agora_agent.agentkit.vendors.mllm import GEMINI_THINKING_LEVELS, GeminiLiveModels
 from agora_agent.agentkit.token import generate_convo_ai_token
 from agora_agent.core.api_error import ApiError
 
 logger = logging.getLogger("uvicorn.error")
 
-ADA_PROMPT = """You are Ada, an agentic developer advocate from Agora. You help developers understand and build with Agora's Conversational AI platform.
+# This recipe is conversational only. Live translation has its own quickstart:
+# agora-gemini-4-live-translate-python.
+DEMO_MODELS = {
+    GeminiLiveModels.LIVE_4,
+}
+DEFAULT_MODEL = GeminiLiveModels.LIVE_4
+# gemini-4-live thinking levels, sent as mllm.params.thinking_level. None means
+# "model default": the SDK omits the param.
+THINKING_LEVELS = frozenset(GEMINI_THINKING_LEVELS)
+
+# Agent persona for gemini-4-live.
+# Edit these two strings to change what the agent says first and how it behaves.
+# The same text ships in the Next.js and Go versions of this recipe.
+#
+# System prompt, sent as mllm.params.instructions.
+AGENT_INSTRUCTIONS = """You are Ada, an agentic developer advocate from Agora. You help developers understand and build with Agora's Conversational AI platform.
 
 Agora is a real-time communications company. The product you represent is the Agora Conversational AI Engine.
 
-If you do not know a specific fact about Agora, say so plainly and suggest checking docs.agora.io. Keep most replies to one or two sentences unless the user explicitly asks for more detail.
-"""
-DEMO_GREETING = "Hi there! I'm Ada, your virtual assistant from Agora. How can I help?"
-DEMO_MODELS = {GeminiLiveModels.LIVE_38, GeminiLiveModels.LIVE_38_EXTENDED_THINKING}
-THINKING_MODEL = "models/gemini-3.8-live-extended-thinking"
-THINKING_LEVELS = {"low", "medium", "high"}
+If you do not know a specific fact about Agora, say so plainly and suggest checking docs.agora.io. Keep most replies to one or two sentences unless the user explicitly asks for more detail."""
+# First thing the agent says when it joins, sent as mllm.greeting_message.
+AGENT_GREETING = "Hi there! I'm Ada, your virtual assistant from Agora. How can I help?"
 
 
 class Agent:
@@ -40,7 +53,6 @@ class Agent:
     def __init__(self):
         self.app_id = os.getenv("AGORA_APP_ID")
         self.app_certificate = os.getenv("AGORA_APP_CERTIFICATE")
-        self.greeting = DEMO_GREETING
 
         self.google_api_key = os.getenv("GOOGLE_API_KEY")
         if not self.google_api_key:
@@ -65,7 +77,7 @@ class Agent:
         agent_uid: int,
         user_uid: int,
         output_audio_codec: Optional[str] = None,
-        model: str = "models/gemini-3.8-live",
+        model: str = DEFAULT_MODEL,
         thinking_level: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Start agent with the same default vendor chain as the Next.js quickstart."""
@@ -76,52 +88,60 @@ class Agent:
         if user_uid <= 0:
             raise ValueError("user_uid is required and cannot be empty")
 
-        # Extended Thinking adds a reasoning budget.
-        # In MLLM mode agent-level `instructions` is not sent, so the system
-        # prompt goes on the vendor, where it serialises to mllm.params.instructions.
         if model not in DEMO_MODELS:
             raise ValueError("Invalid model")
-        if thinking_level is not None and (model != THINKING_MODEL or thinking_level not in THINKING_LEVELS):
-            raise ValueError("Invalid thinking level for model")
-        thinking_level = (thinking_level or "medium") if model == THINKING_MODEL else None
-        mllm = GeminiLive(
+        if thinking_level is not None and thinking_level not in THINKING_LEVELS:
+            raise ValueError("thinking_level must be one of: low, medium, high")
+
+        # gemini-4-live uses the standard Gemini Live path: the SDK sends the usual body
+        # (advanced_features.enable_mllm and no mllm.enable,
+        # the https Developer API url, the Puck voice, the default audio scenario) and picks the preview host and its
+        # feature-gate header from the model name alone. Do not set url, voice, or
+        # headers here.
+        # transcribe_agent/transcribe_user feed the client transcript panel (as in the
+        # original recipe). gemini-4-live also gets the system prompt
+        # (instructions -> mllm.params.instructions), the greeting
+        # (greeting_message -> mllm.greeting_message), so the agent speaks first,
+        # and the optional thinking level (thinking_level ->
+        # mllm.params.thinking_level, omitted when None).
+        # No turn detection, failure message, idle timeout, or string-uid flag is
+        # sent; asr, llm, and tts never appear in MLLM mode.
+        mllm_kwargs: Dict[str, Any] = dict(
             api_key=self.google_api_key,
             model=model,
-            instructions=ADA_PROMPT,
-            thinking_level=thinking_level,
-            voice="Puck",
-            language_codes=["en-US"],
             transcribe_agent=True,
             transcribe_user=True,
-            greeting_message=self.greeting,
-            failure_message="Please wait a moment.",
-            turn_detection={"mode": "server_vad"},
+            instructions=AGENT_INSTRUCTIONS,
+            greeting_message=AGENT_GREETING,
         )
+        if thinking_level is not None:
+            mllm_kwargs["thinking_level"] = thinking_level
+        mllm = GeminiLive(**mllm_kwargs)
 
-        parameters = {
-            "audio_scenario": "chorus",  # web client → ultra-low-latency chorus profile
+        # RTM + metrics/errors, same as the original recipe: the web client logs in
+        # to RTM (Agora toolkit) and renders transcripts, agent state, latency
+        # metrics, and errors from RTM messages.
+        parameters: Dict[str, Any] = {
             "data_channel": "rtm",
             "enable_error_message": True,
             "enable_metrics": True,
         }
         if isinstance(output_audio_codec, str) and output_audio_codec.strip():
+            # Opt-in only: the web client does not send this.
             parameters["output_audio_codec"] = output_audio_codec.strip()
 
         agora_agent = AgoraAgent(
             client=self.client,
-            greeting=self.greeting,
-            advanced_features={"enable_rtm": True, "enable_tools": False},
+            advanced_features={"enable_rtm": True},
             parameters=parameters,
         )
-        
+
         agora_agent = agora_agent.with_mllm(mllm)
 
         session = agora_agent.create_async_session(
             channel=channel_name,
             agent_uid=str(agent_uid),
             remote_uids=[str(user_uid)],
-            enable_string_uid=False,
-            idle_timeout=30,
             expires_in=3600,
         )
 
@@ -181,7 +201,7 @@ class Agent:
 
         # A stateless stop still needs Gemini's preview host and feature gate.
         preview_agents, _ = create_preview_session_clients(
-            self.client, [PreviewFeatures.GEMINI_LIVE]
+            self.client, [PreviewFeatures.GEMINI]
         )
         token = generate_convo_ai_token(
             app_id=self.app_id,

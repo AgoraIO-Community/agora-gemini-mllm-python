@@ -1,17 +1,17 @@
-# agora-gemini-mllm (Python) — Repo Card
+# agora-gemini-mllm-python — Repo Card
 
-> Gemini 3.8 Live model comparison demo: Next.js client + FastAPI backend using the published Agora Agent SDK.
+> Gemini Live gemini-4-live conversational demo (optional thinking level; live translation is in agora-gemini-4-live-translate-python): Next.js client + FastAPI backend using the published `agora-agents==2.16.0` Agora Agent SDK.
 
 ## Identity
 
 | Field         | Value                                                                |
 | ------------- | -------------------------------------------------------------------- |
-| Demo | `agora-gemini-mllm` (local SDK workspace) |
+| Demo | `agora-gemini-mllm-python` |
 | Type          | `distributed-system` (single repo, two co-located processes)         |
 | Language      | Python 3.10+ (FastAPI + uvicorn) backend + Next.js 16 / React 19 web  |
 | Deploy Target | `web/` as Next.js app, `server/` as a reachable FastAPI service      |
 | Owner         | Agora Conversational AI DevEx                                        |
-| Last Reviewed | 2026-09-15                                                           |
+| Last Reviewed | 2026-11-09                                                           |
 | Recipe Role   | `base`                                                               |
 | Recipe Version | `1.0.0`                                                             |
 | Recipe Status | `experimental`                                                       |

@@ -45,5 +45,15 @@ yarn-debug.log*
 yarn-error.log*
 
 /.vscode
-# Superpowers workflow docs (specs/plans) — local only, not tracked
-docs/superpowers/
+# Local secrets, backups and tool state (never commit)
+.env*
+!.env.example
+!.env.local.example
+.agora/
+.pytest_cache/
+.next/
+__pycache__/
+venv/
+.venv/
+*.bak*
+.claude/

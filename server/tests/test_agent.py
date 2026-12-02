@@ -1,6 +1,9 @@
 """Gemini preview agent wiring and lifecycle tests (no cloud requests)."""
 import asyncio
+import json
 import sys
+
+import httpx
 
 import pytest
 
@@ -26,8 +29,8 @@ def test_agent_constructs_with_full_env(fake_env):
     assert instance.client is not None
 
 
-def test_start_wires_gemini_preview_and_returns_shape(fake_env, monkeypatch):
-    agent = _fresh_agent_module()
+def _capture_start(monkeypatch, agent_module, **start_kwargs):
+    """Run Agent.start with a fake session and return the resolved mllm dict + agent kwargs."""
     captured = {}
 
     class FakeSession:
@@ -39,32 +42,71 @@ def test_start_wires_gemini_preview_and_returns_shape(fake_env, monkeypatch):
 
     def fake_create_async_session(self, **kwargs):
         captured["mllm"] = self._mllm
+        captured["greeting"] = self._greeting
         captured["channel"] = kwargs.get("channel")
         captured["remote_uids"] = kwargs.get("remote_uids")
         return FakeSession()
 
     from agora_agent.agentkit import Agent as AgoraAgent
     monkeypatch.setattr(AgoraAgent, "create_async_session", fake_create_async_session)
+    instance = agent_module.Agent()
+    result = asyncio.run(instance.start(**start_kwargs))
+    return instance, result, captured
 
-    instance = agent.Agent()
-    result = asyncio.run(instance.start(channel_name="ch", agent_uid=111, user_uid=222, model="models/gemini-3.8-live-extended-thinking", thinking_level="medium"))
-    assert result == {
-        "agent_id": "test-agent-id",
-        "channel_name": "ch",
-        "status": "started",
-    }
+
+def test_start_wires_gemini_4_live_and_returns_shape(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    instance, result, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=111, user_uid=222, model="gemini-4-live"
+    )
+    assert result == {"agent_id": "test-agent-id", "channel_name": "ch", "status": "started"}
     mllm = captured["mllm"]
     assert mllm["vendor"] == "gemini"
-    assert mllm["params"]["model"] == "models/gemini-3.8-live-extended-thinking"
-    assert mllm["params"]["language_codes"] == ["en-US"]
+    assert mllm["params"]["model"] == "gemini-4-live"
+    assert mllm["params"]["voice"] == "Puck"
+    assert mllm["params"]["instructions"] == agent.AGENT_INSTRUCTIONS
     assert mllm["api_key"] == fake_env["GOOGLE_API_KEY"]
     assert "api_key" not in mllm["params"]
-    assert mllm["greeting"] == instance.greeting
-    assert "greeting_message" not in mllm
-    assert "language" not in mllm["params"]
-    assert mllm["params"]["thinking_level"] == "medium"
+    assert mllm["greeting_message"] == agent.AGENT_GREETING
+    assert "greeting" not in mllm
+    assert "thinking_level" not in mllm["params"]
     assert captured["channel"] == "ch"
     assert captured["remote_uids"] == ["222"]
+
+
+def test_default_model_is_gemini_4_live(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    _, _, captured = _capture_start(monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2)
+    assert captured["mllm"]["params"]["model"] == "gemini-4-live"
+    assert "thinking_level" not in captured["mllm"]["params"]
+
+
+@pytest.mark.parametrize("level", ["low", "medium", "high"])
+def test_gemini_4_live_sends_thinking_level(fake_env, monkeypatch, level):
+    agent = _fresh_agent_module()
+    _, _, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model="gemini-4-live", thinking_level=level
+    )
+    assert captured["mllm"]["params"]["model"] == "gemini-4-live"
+    assert captured["mllm"]["params"]["thinking_level"] == level
+    assert captured["mllm"]["params"]["instructions"] == agent.AGENT_INSTRUCTIONS
+    assert captured["mllm"]["greeting_message"] == agent.AGENT_GREETING
+
+
+@pytest.mark.parametrize("bad", ["", "none", "minimal", "HIGH", "max"])
+def test_gemini_4_live_rejects_unknown_thinking_level(fake_env, bad):
+    agent = _fresh_agent_module()
+    with pytest.raises(ValueError, match="thinking_level"):
+        asyncio.run(agent.Agent().start(channel_name="c", agent_uid=1, user_uid=2, model="gemini-4-live", thinking_level=bad))
+
+
+def test_thinking_levels_match_sdk():
+    from agora_agent.agentkit.vendors.mllm import GEMINI_EAP_MLLM_MODELS, GEMINI_THINKING_LEVELS
+    agent = _fresh_agent_module()
+    assert agent.THINKING_LEVELS == frozenset(GEMINI_THINKING_LEVELS)
+    # Conversational only: gemini-4-live is the single model this recipe offers.
+    assert set(agent.DEMO_MODELS) == {"gemini-4-live"}
+    assert set(agent.DEMO_MODELS) <= set(GEMINI_EAP_MLLM_MODELS)
 
 
 def test_start_validates_arguments(fake_env):
@@ -76,38 +118,23 @@ def test_start_validates_arguments(fake_env):
         asyncio.run(instance.start(channel_name="c", agent_uid=0, user_uid=2))
     with pytest.raises(ValueError, match="Invalid model"):
         asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="unknown"))
-    with pytest.raises(ValueError, match="Invalid thinking level"):
-        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="models/gemini-3.8-live", thinking_level="high"))
-    with pytest.raises(ValueError, match="Invalid thinking level"):
-        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="models/gemini-3.8-live-extended-thinking", thinking_level="extreme"))
+    # The 3.8 models are no longer offered by this recipe.
+    with pytest.raises(ValueError, match="Invalid model"):
+        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="models/gemini-3.8-live"))
+    # Live translation moved to agora-gemini-4-live-translate-python.
+    with pytest.raises(ValueError, match="Invalid model"):
+        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="gemini-4-live-translate"))
 
 
-@pytest.mark.parametrize("model,level,expected_model,expected_level", [
-    ("models/gemini-3.8-live", None, "models/gemini-3.8-live", None),
-    ("models/gemini-3.8-live-extended-thinking", "low", "models/gemini-3.8-live-extended-thinking", "low"),
-    ("models/gemini-3.8-live-extended-thinking", "medium", "models/gemini-3.8-live-extended-thinking", "medium"),
-    ("models/gemini-3.8-live-extended-thinking", "high", "models/gemini-3.8-live-extended-thinking", "high"),
-])
-def test_model_selection_controls_vendor_payload(fake_env, monkeypatch, model, level, expected_model, expected_level):
+def test_gemini_4_live_routes_without_hand_rolled_url(fake_env, monkeypatch):
     agent = _fresh_agent_module()
-    captured = {}
-
-    class FakeSession:
-        async def start(self):
-            return "agent-selected"
-
-    from agora_agent.agentkit import Agent as AgoraAgent
-    def fake_session(self, **kwargs):
-        captured["mllm"] = self._mllm
-        return FakeSession()
-    monkeypatch.setattr(AgoraAgent, "create_async_session", fake_session)
-    asyncio.run(agent.Agent().start("ch", 111, 222, model=model, thinking_level=level))
-    params = captured["mllm"]["params"]
-    assert params["model"] == expected_model
-    if expected_level is None:
-        assert "thinking_level" not in params
-    else:
-        assert params["thinking_level"] == expected_level
+    _, _, captured = _capture_start(
+        monkeypatch, agent, channel_name="c", agent_uid=1, user_uid=2, model="gemini-4-live"
+    )
+    # The SDK supplies the GA url default; the recipe sets neither url nor headers.
+    assert captured["mllm"]["url"] == "https://generativelanguage.googleapis.com"
+    import inspect
+    assert "agora-feature" not in inspect.getsource(agent)
 
 
 def test_stop_uses_active_session_then_preview_fallback(fake_env, monkeypatch):
@@ -127,13 +154,18 @@ def test_stop_uses_active_session_then_preview_fallback(fake_env, monkeypatch):
     monkeypatch.setattr(AgoraAgent, "create_async_session", lambda self, **k: session)
     instance = agent.Agent()
     fallback_calls = []
+    preview_features = []
 
     class FakePreviewAgents:
         async def stop(self, app_id, agent_id, request_options):
             fallback_calls.append((app_id, agent_id, request_options))
 
+    def fake_create_preview_session_clients(client, features):
+        preview_features.append(list(features))
+        return FakePreviewAgents(), None
+
     monkeypatch.setattr(agent, "create_preview_session_clients",
-        lambda client, features: (FakePreviewAgents(), None))
+        fake_create_preview_session_clients)
     monkeypatch.setattr(agent, "generate_convo_ai_token", lambda **kwargs: "fake-token")
 
     asyncio.run(instance.start(channel_name="ch", agent_uid=111, user_uid=222))
@@ -142,8 +174,84 @@ def test_stop_uses_active_session_then_preview_fallback(fake_env, monkeypatch):
     assert fallback_calls == []
 
     asyncio.run(instance.stop("unknown-id"))
+    assert preview_features == [["gemini"]]
     assert fallback_calls == [(
         fake_env["AGORA_APP_ID"],
         "unknown-id",
         {"additional_headers": {"Authorization": "agora token=fake-token"}},
     )]
+
+
+def _join_body(monkeypatch, agent_module, **start_kwargs):
+    """Run the real SDK session against a recording transport; return the /join body."""
+    from agora_agent import Area, AsyncAgora
+
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        return httpx.Response(200, json={"agent_id": "a1"})
+
+    instance = agent_module.Agent()
+    instance.client = AsyncAgora(
+        area=Area.US,
+        app_id="0" * 32,
+        app_certificate="1" * 32,
+        httpx_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
+    )
+    asyncio.run(instance.start(**start_kwargs))
+    assert len(requests) == 1
+    return json.loads(requests[0].content)
+
+
+TRANSCRIBE = {"transcribe_agent": True, "transcribe_user": True}
+# Same persona text as the Next.js and Go recipes.
+GREETING = "Hi there! I'm Ada, your virtual assistant from Agora. How can I help?"
+PROMPT = (
+    "You are Ada, an agentic developer advocate from Agora. You help developers understand and build with "
+    "Agora's Conversational AI platform.\n\n"
+    "Agora is a real-time communications company. The product you represent is the Agora Conversational AI Engine.\n\n"
+    "If you do not know a specific fact about Agora, say so plainly and suggest checking docs.agora.io. "
+    "Keep most replies to one or two sentences unless the user explicitly asks for more detail."
+)
+
+PROPERTY_KEYS = [
+    "advanced_features", "agent_rtc_uid", "channel", "mllm",
+    "parameters", "remote_rtc_uids", "token",
+]
+
+
+@pytest.mark.parametrize(
+    "model,extra,params",
+    [
+        ("gemini-4-live", {}, {"model": "gemini-4-live", "voice": "Puck", "instructions": PROMPT, **TRANSCRIBE}),
+        (
+            "gemini-4-live",
+            {"thinking_level": "medium"},
+            {"model": "gemini-4-live", "voice": "Puck", "instructions": PROMPT, "thinking_level": "medium", **TRANSCRIBE},
+        ),
+    ],
+)
+def test_join_body_matches_the_ga_gemini_body(fake_env, monkeypatch, model, extra, params):
+    agent = _fresh_agent_module()
+    body = _join_body(monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model=model, **extra)
+    props = body["properties"]
+    assert sorted(props) == PROPERTY_KEYS
+    for absent in ("asr", "llm", "tts", "idle_timeout", "enable_string_uid", "greeting", "turn_detection"):
+        assert absent not in props
+    # RTM + transcribe flags + metrics/error flags match the original recipe.
+    # MLLM is on via advanced_features.enable_mllm, never mllm.enable: with
+    # mllm.enable in the body RTM message.metrics (ttfb) never arrive.
+    assert props["advanced_features"] == {"enable_mllm": True, "enable_rtm": True}
+    assert props["parameters"] == {
+        "audio_scenario": "default",
+        "data_channel": "rtm",
+        "enable_error_message": True,
+        "enable_metrics": True,
+    }
+    assert sorted(props["mllm"]) == ["api_key", "greeting_message", "params", "url", "vendor"]
+    assert props["mllm"]["greeting_message"] == GREETING
+    assert "enable" not in props["mllm"]
+    assert props["mllm"]["vendor"] == "gemini"
+    assert props["mllm"]["url"] == "https://generativelanguage.googleapis.com"
+    assert props["mllm"]["params"] == params

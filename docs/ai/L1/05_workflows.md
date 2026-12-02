@@ -15,16 +15,14 @@
 6. Extend `web/scripts/verify-api-contracts.ts` with at least one happy-path and one validation case.
 7. Run `bun run verify:backend && bun run verify:web:api`. Extend `verify-local-proxy.ts` / `verify-local-fastapi.ts` if the route belongs in the smoke flow.
 
-## Change Agent Prompt, VAD, Model, or Voice
+## Change Model or Agent Options
 
 Edit `server/src/agent.py`:
 
-- **Prompt:** modify the `ADA_PROMPT` constant.
-- **Greeting:** edit `DEMO_GREETING` in `server/src/agent.py`.
-- **Model selection/voice:** edit `DEMO_MODELS` and `GeminiLive(...)` arguments. The pre-call UI and start request use the Gemini 3.8 IDs; Extended Thinking exposes one of the SDK's thinking levels.
-- **VAD:** edit `turn_detection` on the MLLM provider.
-- **Agent parameters:** edit `AgoraAgent(parameters=...)` and `advanced_features` for server-side RTM data channel, error messages, metrics, and tool flags.
-- **Session:** edit `create_async_session(...)` parameters (`idle_timeout`, `expires_in`, `enable_string_uid`).
+- **Model selection/voice:** edit `DEMO_MODELS` and `GeminiLive(...)` arguments. The start request always uses `gemini-4-live` (`DEMO_MODEL` in `web/src/components/ModelChoice.tsx`) with an optional thinking level (`THINKING_LEVELS` in `server/src/agent.py`, from the SDK's `GEMINI_THINKING_LEVELS`, and `THINKING_LEVELS` in `web/src/components/ModelChoice.tsx`). Live translation lives in the separate `agora-gemini-4-live-translate-python` recipe.
+- **Prompt/greeting:** edit `AGENT_INSTRUCTIONS` and `AGENT_GREETING` in `server/src/agent.py`. They go to `GeminiLive(instructions=..., greeting_message=...)` (`mllm.params.instructions`, `mllm.greeting_message`). Keep the text in step with the Next.js and Go recipes and update the pinned text in `server/tests/test_agent.py`.
+- **Minimal body:** the `/join` request carries the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM, the transcribe flags, the metrics/error flags, and the `gemini-4-live` persona and optional thinking level. There is no VAD, idle timeout, or string-uid flag. Adding any optional key means updating `test_join_body_matches_the_ga_gemini_body` in `server/tests/test_agent.py`.
+- **Session:** `create_async_session(...)` takes channel, UIDs, and `expires_in` (token lifetime, not sent in the body).
 
 After editing, run `bun run verify:backend && bun run verify:web:api`.
 

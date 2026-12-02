@@ -11,11 +11,11 @@ type QuickstartPipelineMetricsProps = {
 	metrics: QuickstartAgentMetric[];
 };
 
-// Clever-chatter is end-to-end voice: one MLLM step, no ASR/LLM/TTS chain.
+// Gemini 4 Live is end-to-end voice: one MLLM step, no ASR/LLM/TTS chain.
 const PIPELINE = [
 	{
 		key: "mllm",
-		label: "Gemini 3.8 Live MLLM",
+		label: "Gemini 4 Live MLLM",
 		metricTypes: ["mllm", "llm"],
 	},
 ] as const;
