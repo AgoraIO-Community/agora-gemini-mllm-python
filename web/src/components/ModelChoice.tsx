@@ -33,7 +33,7 @@ export function ModelChoice({
             model === id ? 'bg-primary text-black' : 'text-muted-foreground hover:bg-[#1a1a1a] hover:text-white',
             disabled && 'cursor-not-allowed opacity-60',
           )}>
-          <input type="radio" name="model" value={id} checked={model === id}
+          <input type="radio" name="model" value={id} checked={model === id} aria-label={label}
             onChange={() => onModelChange(id)} className="sr-only" />
           {label}
         </label>)}
@@ -45,15 +45,11 @@ export function ModelChoice({
         <output htmlFor="thinking-level" className="text-sm font-medium text-primary">{stopLabel}</output>
       </div>
       <div className="relative">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-0">
-          {THINKING_STOPS.map(({ label }, i) => <span key={label}
-            style={{ left: `calc(8px + (100% - 16px) * ${i / lastStop})` }}
-            className={cn('absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#444]', i <= stopIndex ? 'border-primary bg-primary' : 'bg-[#101010]')} />)}
-        </div>
         <input id="thinking-level" type="range" min={0} max={lastStop} step={1}
           value={stopIndex} disabled={disabled}
           aria-valuetext={stopLabel}
           onChange={event => onThinkingLevelChange(THINKING_STOPS[Number(event.target.value)].level)}
+          style={{ ['--slider-fill' as string]: `${(stopIndex / lastStop) * 100}%` }}
           className="step-slider" />
       </div>
       <div aria-hidden className="relative h-4 text-xs text-muted-foreground">

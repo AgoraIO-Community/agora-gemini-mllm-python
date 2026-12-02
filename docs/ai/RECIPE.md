@@ -32,7 +32,7 @@ stable_contracts:
 
 ## Goal
 
-Build and run a conversational voice agent on Gemini 4 Live (`gemini-4-live`). A Next.js web client joins an Agora channel, a FastAPI backend issues tokens and starts the agent through the `agora-agents` Python SDK, and the agent greets the user first. The page shows a live transcript, agent state and latency metrics. The pre-call card has a model picker (Gemini 4 Live is the default, plus Gemini 3.8 Live and Gemini 3.8 Live Extended Thinking) and an optional thinking level (`low`, `medium`, `high`) that shows only for models that take one; it is omitted when unset. The original standalone Gemini 3.8 version lives on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
+Build and run a conversational voice agent on Gemini 4 Live (`gemini-4-live`). A Next.js web client joins an Agora channel, a FastAPI backend issues tokens and starts the agent through the `agora-agents` Python SDK, and the agent greets the user first. The page shows a live transcript, agent state and latency metrics. The pre-call card has a model picker (Gemini 4 Live is the default, plus Gemini 3.8 Live and Gemini 3.8 Extended Thinking) and an optional thinking level (`low`, `medium`, `high`) that shows only for models that take one; it is omitted when unset. The original standalone Gemini 3.8 version lives on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
 
 Read the repo source before changing it. Do not rebuild the Agora integration from memory.
 

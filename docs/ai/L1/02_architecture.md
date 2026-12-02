@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → FastAPI returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → FastAPI validates the model and thinking level and starts the MLLM agent. The pre-call card has a model picker (default `gemini-4-live`) and shows the optional thinking-level select only for models that take one; `buildStartOptions` in `web/src/lib/models.ts` drops the level for plain 3.8.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → FastAPI validates the model and thinking level and starts the MLLM agent. The pre-call card has a model picker (default `gemini-4-live`) and shows the optional thinking-level slider only for models that take one; `buildStartOptions` in `web/src/lib/models.ts` drops the level for plain 3.8.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (RTC client in `useRef` for StrictMode safety) and:
    - `useJoin` joins RTC.

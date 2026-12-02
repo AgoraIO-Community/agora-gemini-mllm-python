@@ -3,7 +3,7 @@
 export const MODELS = [
   { id: 'gemini-4-live', label: 'Gemini 4 Live', thinking: true },
   { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', thinking: false },
-  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Live Extended Thinking', thinking: true },
+  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', thinking: true },
 ] as const
 
 export type DemoModel = (typeof MODELS)[number]['id']

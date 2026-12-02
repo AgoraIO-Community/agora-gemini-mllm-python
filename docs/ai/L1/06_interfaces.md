@@ -65,7 +65,7 @@ The same token grants RTC and RTM privileges.
 
 `server/src/agent.py` uses the SDK builder with one `GeminiLive` provider.
 `model` must be one of the three supported models (any other value is rejected with 400, listing them). `thinkingLevel` (`low`, `medium`, `high`) is optional and
-any other value is rejected with 400; it is also rejected for `models/gemini-3.8-live` (the web UI hides the select for that model and never sends one); unset omits `mllm.params.thinking_level` (model default). all supported models send
+any other value is rejected with 400; it is also rejected for `models/gemini-3.8-live` (the web UI hides the slider for that model and never sends one); unset omits `mllm.params.thinking_level` (model default). all supported models send
 the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
 speaks first. No VAD settings. The `/join` body is the SDK's GA Gemini Live body: `advanced_features {enable_mllm, enable_rtm}`,
 `agent_rtc_uid`, `channel`, `mllm {vendor, url, api_key, greeting_message, params {model, voice, transcribe_agent, transcribe_user, instructions, optional thinking_level}}`, `parameters {audio_scenario: "default", data_channel: "rtm", enable_metrics, enable_error_message}`,

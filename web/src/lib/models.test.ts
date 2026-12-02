@@ -5,7 +5,7 @@ import { buildStartOptions, DEFAULT_MODEL, MODELS, modelSupportsThinking, THINKI
 test('Gemini 4 Live is the default and the first option', () => {
   expect(DEFAULT_MODEL).toBe('gemini-4-live')
   expect(MODELS[0].id as string).toBe(DEFAULT_MODEL)
-  expect(MODELS.map((m) => m.label)).toEqual(['Gemini 4 Live', 'Gemini 3.8 Live', 'Gemini 3.8 Live Extended Thinking'])
+  expect(MODELS.map((m) => m.label)).toEqual(['Gemini 4 Live', 'Gemini 3.8 Live', 'Gemini 3.8 Extended Thinking'])
 })
 
 test('only plain 3.8 hides the thinking level', () => {
