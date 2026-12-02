@@ -1,14 +1,14 @@
-// Models the pre-call picker offers. The server accepts the same ids and
+// Models the pre-call dropdown offers. The server accepts the same ids and
 // validates them; keep this list in sync with DEMO_MODELS in server/src/agent.py.
 export const MODELS = [
-  { id: 'gemini-4-live', label: 'Gemini 4 Live', thinking: true },
-  { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', thinking: false },
-  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', thinking: true },
+  { id: 'gemini-4-live', label: 'Gemini 4 Live', hint: 'Default · thinking level optional', thinking: true },
+  { id: 'models/gemini-3.8-live', label: 'Gemini 3.8 Live', hint: 'Previous generation', thinking: false },
+  { id: 'models/gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Extended Thinking', hint: 'Previous generation · thinking level optional', thinking: true },
 ] as const
 
 export type DemoModel = (typeof MODELS)[number]['id']
 
-/** The model preselected in the picker. Change it here to change the default. */
+/** The model preselected in the dropdown. Change it here to change the default. */
 export const DEFAULT_MODEL: DemoModel = 'gemini-4-live'
 
 // Thinking levels, sent as mllm.params.thinking_level. Leaving it unset omits

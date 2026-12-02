@@ -15,7 +15,7 @@ and picks the host and headers from the model name; do not set url, voice, or he
 The SDK's GA Gemini Live body is sent, plus RTM (`advanced_features.enable_rtm`, merged with the SDK's `enable_mllm`,
 `parameters.data_channel="rtm"`) plus `mllm.params.transcribe_agent`/`transcribe_user`
 and `parameters.enable_metrics`/`enable_error_message`, matching the original recipe, for the web
-transcript, latency, and error panels, plus the greeting, prompt, and optional thinking level (the web picker sends the model; the level is hidden and never sent for plain 3.8). No turn detection, failure message,
+transcript, latency, and error panels, plus the greeting, prompt, and optional thinking level (the web dropdown sends the model; the level is hidden and never sent for plain 3.8). No turn detection, failure message,
 tools, idle timeout, or string-uid keys are sent. `asr`, `llm`, and `tts` never appear. Session
 options bind the agent UID and requester UID to one RTC channel with a one-hour token. The service stores active sessions
 for stop calls and has a fallback that builds a stateless client when needed.

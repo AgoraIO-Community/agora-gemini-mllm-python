@@ -5,6 +5,7 @@ import {
   type DemoModel, type ThinkingLevel,
 } from '@/lib/models';
 import { cn } from '@/lib/utils';
+import { ModelSelect } from './ModelSelect';
 
 export { DEFAULT_MODEL, type DemoModel, type ThinkingLevel } from '@/lib/models';
 
@@ -22,23 +23,8 @@ export function ModelChoice({
   const stopIndex = Math.max(0, THINKING_STOPS.findIndex(({ level }) => level === thinkingLevel));
   const stopLabel = THINKING_STOPS[stopIndex].label;
 
-  return <div className="mt-6 w-full space-y-5 text-left">
-    <fieldset className="space-y-2" disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium text-white">Model</legend>
-      <div role="radiogroup" aria-label="Model" className="grid grid-cols-3 gap-1 rounded-lg border border-[#444] bg-[#101010] p-1">
-        {MODELS.map(({ id, label }) => <label key={id}
-          className={cn(
-            'flex min-h-[3.25rem] cursor-pointer items-center justify-center rounded-md px-1.5 py-1 text-center text-xs font-medium leading-4 transition-colors',
-            'focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-[#101010]',
-            model === id ? 'bg-primary text-black' : 'text-muted-foreground hover:bg-[#1a1a1a] hover:text-white',
-            disabled && 'cursor-not-allowed opacity-60',
-          )}>
-          <input type="radio" name="model" value={id} checked={model === id} aria-label={label}
-            onChange={() => onModelChange(id)} className="sr-only" />
-          {label}
-        </label>)}
-      </div>
-    </fieldset>
+  return <div className="w-full space-y-5 text-left">
+    <ModelSelect label="Model" options={MODELS} value={model} onChange={onModelChange} disabled={disabled} />
     {modelSupportsThinking(model) ? <div className="space-y-2">
       <div className="flex items-baseline justify-between">
         <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>

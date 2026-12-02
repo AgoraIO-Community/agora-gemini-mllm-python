@@ -167,7 +167,7 @@ async function verifyApiClientRequests() {
     assert(startBodies[0].model === 'gemini-4-live', 'POST /api/startAgent should send gemini-4-live by default')
     assert(!('thinkingLevel' in startBodies[0]), 'POST /api/startAgent should omit thinkingLevel when unset')
 
-    // Each picker option sends its own model id; a thinking level is sent only for models that take one.
+    // Each dropdown option sends its own model id; a thinking level is sent only for models that take one.
     for (const { id } of MODELS) {
       const before = startBodies.length
       await startAgent('test-channel', 9999, 1234, buildStartOptions(id, 'low'))
