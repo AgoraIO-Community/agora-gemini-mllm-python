@@ -16,7 +16,7 @@ invariants:
   - id: api.rewrite-boundary
     summary: Browser calls stay on /api/* and Next rewrites to FastAPI.
   - id: secrets.server-only
-    summary: Agora App Certificate and BYOK keys stay in the Python backend.
+    summary: Agora App Certificate and the Google API key stay in the Python backend.
   - id: token.uid-concrete
     summary: Backend resolves missing, zero, or negative UIDs before issuing RTC+RTM tokens.
 stable_contracts:
@@ -69,7 +69,7 @@ Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK bui
 
 - Browser code calls only `/api/get_config`, `/api/startAgent`, and `/api/stopAgent` for the default recipe flow.
 - Next.js owns the browser-facing `/api/*` paths only through rewrites; do not add `web/app/api/**/route.ts` for agent or token logic.
-- FastAPI owns token generation, `AGORA_APP_CERTIFICATE`, BYOK provider keys, and agent lifecycle.
+- FastAPI owns token generation, `AGORA_APP_CERTIFICATE`, `GOOGLE_API_KEY`, and agent lifecycle.
 - The backend returns one RTC+RTM-capable token from `get_config`; it must be issued for a concrete non-zero UID.
 - `LandingPage.tsx` coordinates config fetch, agent start, RTM login, token renewal, and call teardown.
 - `ConversationComponent.tsx` owns RTC join, microphone publish, `AgoraVoiceAI` initialization, transcript/state/metrics listeners, and explicit end-call media release.

@@ -56,7 +56,7 @@ class Agent:
 
         self.google_api_key = os.getenv("GOOGLE_API_KEY")
         if not self.google_api_key:
-            raise ValueError("GOOGLE_API_KEY is required for the Gemini preview providers")
+            raise ValueError("GOOGLE_API_KEY is required for the Gemini Live provider")
 
         if not self.app_id or not self.app_certificate:
             raise ValueError("AGORA_APP_ID and AGORA_APP_CERTIFICATE are required")

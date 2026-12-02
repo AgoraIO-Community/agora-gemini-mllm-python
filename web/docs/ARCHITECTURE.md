@@ -29,7 +29,7 @@
 - Local/Test/Prod differences: root `bun run dev` exports `AGENT_BACKEND_URL=http://localhost:8000`; deploys must set it on the web host
 - Entry point: `web/app/page.tsx` renders `LandingPage`
 - Default port: 3000 for Next.js, 8000 for FastAPI
-- Secrets handling: keep Agora certificate and BYOK keys out of `web/`
+- Secrets handling: keep Agora certificate and the Google API key out of `web/`
 
 ## 4. Dependencies & External Services
 
