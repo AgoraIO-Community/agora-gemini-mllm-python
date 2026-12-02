@@ -82,7 +82,7 @@ class StartAgentRequest(BaseModel):
     channelName: str
     rtcUid: int
     userUid: int
-    model: str = "models/gemini-3.8-live"
+    model: str = "gemini-4-live"
     thinkingLevel: Optional[str] = None
     parameters: Optional[Dict[str, Any]] = None
 

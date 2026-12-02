@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-This guide is for coding agents making changes in `agora-gemini-mllm`.
+This guide is for coding agents making changes in `agora-gemini-mllm-python`.
 
 ## How to Load
 
@@ -25,7 +25,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Backend: Python FastAPI in `server`
 - Web API facade: Next rewrites in `web/next.config.ts`
 - Auth: Token007 generated from `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`
-- Agent config: the pre-call model picker chooses Gemini 3.8 Live or Gemini 3.8 Live Extended Thinking; only Extended Thinking receives the selected low/medium/high thinking level. FastAPI sends these public IDs directly to the preview gateway. GOOGLE_API_KEY is required.
+- Agent config: the recipe is conversational only and always uses `gemini-4-live` (live translation lives in `agora-gemini-4-live-translate-python`). The pre-call card offers an optional thinking-level select (Default/unset, `low`, `medium`, `high`; `thinkingLevel` -> `GeminiLive(thinking_level=...)` -> `mllm.params.thinking_level`, omitted when unset). Any other model or an unknown thinking level returns 400. `gemini-4-live` sends `AGENT_GREETING` (`greeting_message` -> `mllm.greeting_message`) and `AGENT_INSTRUCTIONS` (`instructions` -> `mllm.params.instructions`) from `server/src/agent.py`, so the agent speaks first; the text is shared with the Next.js and Go recipes. The `/join` body is the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM (`enable_rtm`, `parameters.data_channel`), `transcribe_agent`/`transcribe_user`, `enable_metrics`/`enable_error_message`, and the `gemini-4-live` persona and optional thinking level; keep it that way and update `server/tests/test_agent.py` if it changes. Never hand-roll the URL, voice, or headers; the SDK picks the host and headers from the model name. The SDK is the published `agora-agents==2.16.0`. GOOGLE_API_KEY is required.
 
 ## Supported Modes
 
@@ -159,8 +159,7 @@ Before finishing a change:
 
 ### General rules
 
-- **No AI tool names** — never mention claude, cursor, copilot, cody, aider, gemini, codex, chatgpt, or gpt-3/4 in commit messages or PR descriptions.
-- **No Co-Authored-By trailers** — omit AI attribution lines.
+- **No AI tool names or attribution** — keep commit messages and PR descriptions free of AI tool names and attribution trailers.
 - **No `--no-verify`** — let git hooks run normally.
 - **No git config changes** — do not modify `user.name` or `user.email`.
 
@@ -170,7 +169,6 @@ Before finishing a change:
 | --------------- | ------------------------------------------------------------ |
 | generate docs   | No `docs/ai/` directory exists yet                           |
 | update docs     | Code changed since the `Last Reviewed` date in L0            |
-| test docs       | Verify docs give agents the right context (writes `docs/ai/test-results.md`) |
 | fix docs        | Close findings from a docs review or test run                |
 
 The generator and tester live in the [AgoraIO-Community/ai-devkit](https://github.com/AgoraIO-Community/ai-devkit) skill set. See the [progressive disclosure standard](https://github.com/AgoraIO-Community/ai-devkit/blob/main/docs/progressive-disclosure-standard.md) for the full specification.

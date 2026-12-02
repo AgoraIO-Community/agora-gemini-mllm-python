@@ -76,7 +76,7 @@ agora project use my-first-voice-agent
 agora project env write .env.local
 ```
 
-**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM. The browser chooses Gemini 3.8 Live or Gemini 3.8 Live Extended Thinking, and only Extended Thinking accepts a low/medium/high thinking level. The browser sends the final `models/gemini-3.8-...` IDs; `src/agent.py` sends them directly to the preview gateway. The FastAPI sample uses `AsyncAgora`; its Gemini session routes to the preview gateway with the `gemini-live` feature header.
+**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM. The browser always uses `gemini-4-live`, with an optional `thinkingLevel` (`low`, `medium`, or `high`). Live translation has its own quickstart: [agora-gemini-4-live-translate-python](https://github.com/AgoraIO-Community/agora-gemini-4-live-translate-python). The FastAPI sample uses `AsyncAgora`; the SDK handles host routing and headers for the Gemini Live models automatically. `agora-agents==2.16.0` is installed from PyPI by `bash scripts/setup_venv.sh`.
 
 ### 2. Install Dependencies
 
@@ -153,5 +153,5 @@ This project uses `agora-agents` (import `agora_agent`):
 - Package: `agora_agent`
 - Agent builder: `agora_agent.agentkit.Agent` with fluent `.with_llm()` / `.with_tts()` / `.with_stt()` API
 - Preview vendor: `GeminiLive` from `agora_agent.agentkit.preview`
-- The Gemini session uses the preview gateway and pins the `agora-feature: gemini-live` header
+- The SDK handles routing and headers for the Gemini Live models; the recipe never sets them
 - Token: `agora_agent.agentkit.token.generate_convo_ai_token`

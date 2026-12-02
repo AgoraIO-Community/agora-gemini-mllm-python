@@ -50,14 +50,14 @@ Implement these pieces in order:
 - `Agent._sessions` is worker-local; production multi-worker deployments need external lifecycle state or a stateless stop strategy.
 - `useJoin`, `useLocalMicrophoneTrack`, and `usePublish` own normal mount/unmount lifecycle cleanup.
 - Transcript normalization remaps toolkit `uid="0"` before rendering.
-- `advanced_features.enable_rtm`, `parameters.data_channel="rtm"`, `enable_error_message`, and `enable_metrics` stay enabled for transcript/state/metrics delivery.
+- `advanced_features.enable_rtm` and `parameters.data_channel="rtm"` plus `mllm.params.transcribe_agent`/`transcribe_user` and `parameters.enable_metrics`/`enable_error_message` are the additions to the SDK's GA Gemini Live body, same as the original recipe (that body already carries `advanced_features.enable_mllm` and never `mllm.enable`); they feed transcripts, state, latency metrics, and errors.
 
 ## Official Reference Links
 
 Use local source first for this recipe version. For current Agora details that can change, use these official references:
 
-- Official Next.js quickstart baseline: `https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs`
-- Python quickstart baseline: `https://github.com/AgoraIO-Conversational-AI/agent-quickstart-python`
+- Official Next.js quickstart baseline: `https://github.com/AgoraIO-Community/agent-quickstart-nextjs`
+- Python quickstart baseline: `https://github.com/AgoraIO-Community/agent-quickstart-python`
 - ConvoAI OpenAPI spec: `https://docs-md.agora.io/api/conversational-ai-api-v2.x.yaml`
 - Current docs index: `https://docs.agora.io/en/llms.txt`
 

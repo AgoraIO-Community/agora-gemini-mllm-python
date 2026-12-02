@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → FastAPI returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → FastAPI validates the public Gemini 3.8 ID and starts the selected MLLM agent. The slider appears only for Extended Thinking.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model: "gemini-4-live", thinkingLevel? })` → `POST /api/startAgent` → FastAPI validates the model and thinking level and starts the MLLM agent. The pre-call card offers the optional thinking-level select.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (RTC client in `useRef` for StrictMode safety) and:
    - `useJoin` joins RTC.
@@ -72,11 +72,11 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 ## Gemini MLLM Defaults
 
-The browser sends a Gemini 3.8 Live model ID; FastAPI sends it directly to the
-preview gateway. Extended Thinking uses the selected
-`thinking_level` (default medium). The one `GeminiLive` provider
-handles speech input, reasoning, and speech output. It uses the preview gateway
-and `agora-feature: gemini-live` header. RTM transcript/state/metrics/error delivery
+The browser sends the model ID `gemini-4-live`;
+FastAPI passes it to `GeminiLive`, which builds the GA Gemini Live body (https url, `Puck` voice,
+`advanced_features.enable_mllm`, no `mllm.enable`) and picks the host and headers from the model name. `gemini-4-live` sends the
+greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent speaks first, plus `mllm.params.thinking_level` when one is selected. The one `GeminiLive`
+provider handles speech input, reasoning, and speech output. RTM transcript/state/metrics/error delivery
 is enabled; tools are disabled. Session idle timeout is 30 seconds and expiry is one hour.
 
 ## Why This Shape

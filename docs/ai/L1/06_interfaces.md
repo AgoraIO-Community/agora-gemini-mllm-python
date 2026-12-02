@@ -9,7 +9,7 @@
 | Path           | Method | Request                                                                              | Success (200)                                                                                | Errors                                                          |
 | -------------- | ------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `/get_config`  | GET    | Query: optional `channel`, optional `uid`                                            | `{ "code": 0, "msg": "success", "data": { app_id, token, uid, channel_name, agent_uid } }`   | `500` if `agent is None`; exceptions via `_to_http_error`        |
-| `/startAgent`  | POST   | JSON `StartAgentRequest`: `channelName`, `rtcUid`, `userUid`, optional `model`, `thinkingLevel`, `parameters` | `{ "code": 0, "msg": "success", "data": { agent_id, channel_name, status } }` | `400` validation (`ValueError`); `500` runtime / generic |
+| `/startAgent`  | POST   | JSON `StartAgentRequest`: `channelName`, `rtcUid`, `userUid`, optional `model` (only `gemini-4-live`, the default), `thinkingLevel`, `parameters` | `{ "code": 0, "msg": "success", "data": { agent_id, channel_name, status } }` | `400` validation (`ValueError`); `500` runtime / generic |
 | `/stopAgent`   | POST   | JSON `StopAgentRequest`: `agentId`                                                   | `{ "code": 0, "msg": "success" }`                                                            | Same shape                                                       |
 
 CORS middleware: `allow_origins=["*"]`, `allow_credentials=True`.
@@ -64,13 +64,14 @@ The same token grants RTC and RTM privileges.
 ## Gemini MLLM Agent Payload
 
 `server/src/agent.py` uses the SDK builder with one `GeminiLive` provider.
-`model` chooses `models/gemini-3.8-live` or
-`models/gemini-3.8-live-extended-thinking`. Extended Thinking uses the selected
-`thinkingLevel` (`low`, `medium`, or `high`; default `medium`); Gemini 3.8 Live
-sends none. FastAPI sends public IDs directly to the preview gateway.
-The provider owns the system prompt,
-greeting, voice, transcripts, and server VAD. The session selects the Agora
-preview route and feature header automatically, then starts in the requester's
+`model` must be `gemini-4-live` (any other value is rejected with 400; live translation is in
+`agora-gemini-4-live-translate-python`). `thinkingLevel` (`low`, `medium`, `high`) is optional and
+any other value is rejected with 400; unset omits `mllm.params.thinking_level` (model default). `gemini-4-live` sends
+the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
+speaks first. No VAD settings. The `/join` body is the SDK's GA Gemini Live body: `advanced_features {enable_mllm, enable_rtm}`,
+`agent_rtc_uid`, `channel`, `mllm {vendor, url, api_key, greeting_message, params {model, voice, transcribe_agent, transcribe_user, instructions, optional thinking_level}}`, `parameters {audio_scenario: "default", data_channel: "rtm", enable_metrics, enable_error_message}`,
+`remote_rtc_uids`, `token`; `asr`, `llm`, `tts`, and `mllm.enable` are absent (`mllm.enable` would stop RTM `message.metrics`). The SDK selects the Agora
+route and headers automatically, then starts in the requester's
 RTC channel. No separate STT, LLM, or TTS vendor is configured.
 
 ## RTM Event Shapes (Client-Side)

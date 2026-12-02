@@ -37,13 +37,33 @@ def test_start_agent_calls_agent_and_returns_shape(client):
         "status": "started",
     }
     assert client.fake_agent.started == [("ch", 111, 222, None)]
-    assert client.fake_agent.selection == ("models/gemini-3.8-live", None)
+    assert client.fake_agent.selection == ("gemini-4-live", None)
 
 
-def test_start_agent_forwards_model_selection(client):
-    response = client.post("/startAgent", json={"channelName": "ch", "rtcUid": 111, "userUid": 222, "model": "models/gemini-3.8-live-extended-thinking", "thinkingLevel": "high"})
+def test_start_agent_forwards_thinking_level(client):
+    response = client.post("/startAgent", json={
+        "channelName": "ch", "rtcUid": 111, "userUid": 222, "model": "gemini-4-live", "thinkingLevel": "high",
+    })
     assert response.status_code == 200
-    assert client.fake_agent.selection == ("models/gemini-3.8-live-extended-thinking", "high")
+    assert client.fake_agent.selection == ("gemini-4-live", "high")
+
+
+def test_start_agent_validation_errors_are_400_with_real_agent(fake_env, server_module):
+    """Wire the real Agent (no cloud: validation fails before any request)."""
+    from fastapi.testclient import TestClient
+    import agent as agent_module
+
+    server_module.agent = agent_module.Agent()
+    http = TestClient(server_module.app)
+    base = {"channelName": "ch", "rtcUid": 111, "userUid": 222}
+    for extra in (
+        {"model": "gemini-4-live", "thinkingLevel": "max"},
+        {"thinkingLevel": "HIGH"},
+        {"model": "unknown"},
+        {"model": "models/gemini-3.8-live"},
+    ):
+        response = http.post("/startAgent", json={**base, **extra})
+        assert response.status_code == 400, extra
 
 
 def test_start_agent_forwards_output_audio_codec(client):
