@@ -38,9 +38,13 @@ bun run dev:parallel
 - The agent uses a single `GeminiLive` provider; the prompt, greeting, and session settings are in `server/src/agent.py`.
 - The browser joins the channel with Agora RTC and receives transcripts, state, and metrics over RTM.
 
+## Models
+
+Gemini 4 Live (`gemini-4-live`) is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also supported: send one in the `model` field of `POST /startAgent`, or change `DEFAULT_MODEL` in `server/src/agent.py`. Any other model returns 400. The web page always uses `gemini-4-live`.
+
 ## Thinking level
 
-The pre-call card has an optional thinking level (`low`, `medium`, or `high`). When it is not set, it is left out and the model default applies.
+The pre-call card has an optional thinking level (`low`, `medium`, or `high`). When it is not set, it is left out and the model default applies. It applies to `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`; `models/gemini-3.8-live` rejects it with 400.
 
 ## Test
 

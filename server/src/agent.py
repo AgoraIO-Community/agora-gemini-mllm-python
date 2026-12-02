@@ -18,16 +18,25 @@ from agora_agent.core.api_error import ApiError
 
 logger = logging.getLogger("uvicorn.error")
 
-# This recipe is conversational only.
-DEMO_MODELS = {
-    GeminiLiveModels.LIVE_4,
-}
+# Models this recipe accepts. The SDK routes each one by model name; never set
+# hosts or headers here. Change DEFAULT_MODEL to feature a different model, or
+# send "model" in the /startAgent request to pick one per call.
 DEFAULT_MODEL = GeminiLiveModels.LIVE_4
-# gemini-4-live thinking levels, sent as mllm.params.thinking_level. None means
+DEMO_MODELS = (
+    GeminiLiveModels.LIVE_4,
+    GeminiLiveModels.LIVE_38,
+    GeminiLiveModels.LIVE_38_EXTENDED_THINKING,
+)
+# Plain models/gemini-3.8-live has no thinking level.
+THINKING_MODELS = frozenset({
+    GeminiLiveModels.LIVE_4,
+    GeminiLiveModels.LIVE_38_EXTENDED_THINKING,
+})
+# Thinking levels, sent as mllm.params.thinking_level. None means
 # "model default": the SDK omits the param.
 THINKING_LEVELS = frozenset(GEMINI_THINKING_LEVELS)
 
-# Agent persona for gemini-4-live.
+# Agent persona, used for all supported models.
 # Edit these two strings to change what the agent says first and how it behaves.
 # The same text ships in the Next.js and Go versions of this recipe.
 #
@@ -88,17 +97,19 @@ class Agent:
             raise ValueError("user_uid is required and cannot be empty")
 
         if model not in DEMO_MODELS:
-            raise ValueError("Invalid model")
+            raise ValueError("Invalid model. Supported models: " + ", ".join(DEMO_MODELS))
         if thinking_level is not None and thinking_level not in THINKING_LEVELS:
             raise ValueError("thinking_level must be one of: low, medium, high")
+        if thinking_level is not None and model not in THINKING_MODELS:
+            raise ValueError(f"thinking level is not supported by {model}")
 
-        # gemini-4-live uses the standard Gemini Live path: the SDK sends the usual body
+        # All supported models use the standard Gemini Live path: the SDK sends the usual body
         # (advanced_features.enable_mllm and no mllm.enable,
         # the https Developer API url, the Puck voice, the default audio scenario) and picks the preview host and its
         # feature-gate header from the model name alone. Do not set url, voice, or
         # headers here.
         # transcribe_agent/transcribe_user feed the client transcript panel (as in the
-        # original recipe). gemini-4-live also gets the system prompt
+        # original recipe). Every model also gets the system prompt
         # (instructions -> mllm.params.instructions), the greeting
         # (greeting_message -> mllm.greeting_message), so the agent speaks first,
         # and the optional thinking level (thinking_level ->

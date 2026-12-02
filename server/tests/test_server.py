@@ -60,10 +60,24 @@ def test_start_agent_validation_errors_are_400_with_real_agent(fake_env, server_
         {"model": "gemini-4-live", "thinkingLevel": "max"},
         {"thinkingLevel": "HIGH"},
         {"model": "unknown"},
-        {"model": "models/gemini-3.8-live"},
+        {"model": "gemini-4-live-translate"},
+        {"model": "models/gemini-3.8-live", "thinkingLevel": "low"},
     ):
         response = http.post("/startAgent", json={**base, **extra})
         assert response.status_code == 400, extra
+        if extra.get("model") in ("unknown", "gemini-4-live-translate"):
+            assert "models/gemini-3.8-live-extended-thinking" in response.json()["detail"]
+        if extra.get("model") == "models/gemini-3.8-live":
+            assert "thinking level is not supported by models/gemini-3.8-live" in response.json()["detail"]
+
+
+def test_start_agent_forwards_38_models(client):
+    for model, level in (("models/gemini-3.8-live", None), ("models/gemini-3.8-live-extended-thinking", "low")):
+        body = {"channelName": "ch", "rtcUid": 111, "userUid": 222, "model": model}
+        if level:
+            body["thinkingLevel"] = level
+        assert client.post("/startAgent", json=body).status_code == 200
+        assert client.fake_agent.selection == (model, level)
 
 
 def test_start_agent_forwards_output_audio_codec(client):

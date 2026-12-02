@@ -101,12 +101,49 @@ def test_gemini_4_live_rejects_unknown_thinking_level(fake_env, bad):
 
 
 def test_thinking_levels_match_sdk():
-    from agora_agent.agentkit.vendors.mllm import GEMINI_EAP_MLLM_MODELS, GEMINI_THINKING_LEVELS
+    from agora_agent.agentkit.vendors.mllm import GEMINI_THINKING_LEVELS
     agent = _fresh_agent_module()
     assert agent.THINKING_LEVELS == frozenset(GEMINI_THINKING_LEVELS)
-    # Conversational only: gemini-4-live is the single model this recipe offers.
-    assert set(agent.DEMO_MODELS) == {"gemini-4-live"}
-    assert set(agent.DEMO_MODELS) <= set(GEMINI_EAP_MLLM_MODELS)
+    assert agent.DEFAULT_MODEL == "gemini-4-live"
+    assert set(agent.DEMO_MODELS) == {
+        "gemini-4-live",
+        "models/gemini-3.8-live",
+        "models/gemini-3.8-live-extended-thinking",
+    }
+    assert "gemini-4-live-translate" not in agent.DEMO_MODELS
+
+
+@pytest.mark.parametrize("model", ["models/gemini-3.8-live", "models/gemini-3.8-live-extended-thinking"])
+def test_gemini_38_models_are_accepted_and_build_the_sdk_model(fake_env, monkeypatch, model):
+    agent = _fresh_agent_module()
+    _, result, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model=model
+    )
+    assert result["status"] == "started"
+    mllm = captured["mllm"]
+    assert mllm["vendor"] == "gemini"
+    assert mllm["params"]["model"] == model
+    assert mllm["params"]["instructions"] == agent.AGENT_INSTRUCTIONS
+    assert mllm["greeting_message"] == agent.AGENT_GREETING
+    assert "thinking_level" not in mllm["params"]
+
+
+def test_thinking_level_accepted_for_38_extended_thinking(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    _, _, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2,
+        model="models/gemini-3.8-live-extended-thinking", thinking_level="low",
+    )
+    assert captured["mllm"]["params"]["model"] == "models/gemini-3.8-live-extended-thinking"
+    assert captured["mllm"]["params"]["thinking_level"] == "low"
+
+
+def test_thinking_level_rejected_for_plain_38(fake_env):
+    agent = _fresh_agent_module()
+    with pytest.raises(ValueError, match="thinking level is not supported by models/gemini-3.8-live"):
+        asyncio.run(agent.Agent().start(
+            channel_name="c", agent_uid=1, user_uid=2, model="models/gemini-3.8-live", thinking_level="low"
+        ))
 
 
 def test_start_validates_arguments(fake_env):
@@ -116,14 +153,11 @@ def test_start_validates_arguments(fake_env):
         asyncio.run(instance.start(channel_name="", agent_uid=1, user_uid=2))
     with pytest.raises(ValueError):
         asyncio.run(instance.start(channel_name="c", agent_uid=0, user_uid=2))
-    with pytest.raises(ValueError, match="Invalid model"):
-        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="unknown"))
-    # The 3.8 models are no longer offered by this recipe.
-    with pytest.raises(ValueError, match="Invalid model"):
-        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="models/gemini-3.8-live"))
-    # Any other model name is rejected.
-    with pytest.raises(ValueError, match="Invalid model"):
-        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="not-a-real-model"))
+    # Unknown models and the translate model are rejected, and the message lists the supported ones.
+    for bad in ("unknown", "not-a-real-model", "gemini-4-live-translate"):
+        with pytest.raises(ValueError, match="Invalid model") as exc:
+            asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model=bad))
+        assert "gemini-4-live" in str(exc.value) and "models/gemini-3.8-live" in str(exc.value)
 
 
 def test_gemini_4_live_routes_without_hand_rolled_url(fake_env, monkeypatch):
@@ -229,6 +263,16 @@ PROPERTY_KEYS = [
             "gemini-4-live",
             {"thinking_level": "medium"},
             {"model": "gemini-4-live", "voice": "Puck", "instructions": PROMPT, "thinking_level": "medium", **TRANSCRIBE},
+        ),
+        (
+            "models/gemini-3.8-live",
+            {},
+            {"model": "models/gemini-3.8-live", "voice": "Puck", "instructions": PROMPT, **TRANSCRIBE},
+        ),
+        (
+            "models/gemini-3.8-live-extended-thinking",
+            {"thinking_level": "low"},
+            {"model": "models/gemini-3.8-live-extended-thinking", "voice": "Puck", "instructions": PROMPT, "thinking_level": "low", **TRANSCRIBE},
         ),
     ],
 )

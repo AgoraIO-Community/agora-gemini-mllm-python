@@ -134,7 +134,7 @@ async function verifyApiClientRequests() {
       assert(body.rtcUid === 9999, 'POST /api/startAgent should include rtcUid')
       assert(body.userUid === 1234, 'POST /api/startAgent should include userUid')
       startBodies.push(body)
-      assert(body.model === 'gemini-4-live', 'POST /api/startAgent should include the gemini-4-live model ID')
+      assert(body.model === 'gemini-4-live', 'POST /api/startAgent should keep sending the gemini-4-live model ID (the UI default)')
 
       return Response.json({
         code: 0,

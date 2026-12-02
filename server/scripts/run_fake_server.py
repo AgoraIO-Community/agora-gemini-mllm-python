@@ -11,6 +11,11 @@ class FakeAgent:
     async def start(self, channel_name: str, agent_uid: int, user_uid: int, output_audio_codec=None, model="gemini-4-live", thinking_level=None):
         if not channel_name or agent_uid <= 0 or user_uid <= 0:
             raise ValueError("channel_name, agent_uid, and user_uid must be valid")
+        supported = ("gemini-4-live", "models/gemini-3.8-live", "models/gemini-3.8-live-extended-thinking")
+        if model not in supported:
+            raise ValueError("Invalid model. Supported models: " + ", ".join(supported))
+        if thinking_level is not None and model == "models/gemini-3.8-live":
+            raise ValueError(f"thinking level is not supported by {model}")
 
         agent_id = f"fake-agent-{agent_uid}"
         self.started_agent_ids.add(agent_id)

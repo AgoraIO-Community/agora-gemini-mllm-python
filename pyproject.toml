@@ -1,7 +1,7 @@
 [project]
 name = "agora-gemini-mllm-python"
 version = "0.1.0"
-description = "Agora Conversational AI Gemini Live (gemini-4-live) conversational demo"
+description = "Agora Conversational AI Gemini Live (default gemini-4-live) conversational demo"
 requires-python = ">=3.10"
 dependencies = [
     "agora-agents==2.16.0",
