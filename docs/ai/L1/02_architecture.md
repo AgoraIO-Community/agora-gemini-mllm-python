@@ -23,7 +23,7 @@
 
 1. `LandingPage` calls `getConfig()` → `GET /api/get_config` → FastAPI returns `data: { app_id, token, uid, channel_name, agent_uid }`.
 2. In parallel:
-   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model: "gemini-4-live", thinkingLevel? })` → `POST /api/startAgent` → FastAPI validates the model and thinking level and starts the MLLM agent. The pre-call card offers the optional thinking-level select.
+   - `startAgent(channel_name, Number(agent_uid), Number(uid), { model, thinkingLevel? })` → `POST /api/startAgent` → FastAPI validates the model and thinking level and starts the MLLM agent. The pre-call card has a model picker (default `gemini-4-live`) and shows the optional thinking-level select only for models that take one; `buildStartOptions` in `web/src/lib/models.ts` drops the level for plain 3.8.
    - `new AgoraRTM.RTM(appId, uid).login({ token })` → `subscribe(channel_name)`.
 3. `ConversationComponent` mounts inside a dynamic `AgoraRTCProvider` (RTC client in `useRef` for StrictMode safety) and:
    - `useJoin` joins RTC.
@@ -72,7 +72,7 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 ## Gemini MLLM Defaults
 
-The browser sends the model ID `gemini-4-live` (the default; the API also accepts the two 3.8 models);
+The browser sends the model ID picked in the pre-call card (`gemini-4-live` by default, or one of the two 3.8 models);
 FastAPI passes it to `GeminiLive`, which builds the GA Gemini Live body (https url, `Puck` voice,
 `advanced_features.enable_mllm`, no `mllm.enable`) and picks the host and headers from the model name. all supported models send the
 greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent speaks first, plus `mllm.params.thinking_level` when one is selected. The one `GeminiLive`

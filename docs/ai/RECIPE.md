@@ -7,7 +7,7 @@ extension_points:
   - id: api.routes
     name: Browser-facing API routes
   - id: agent.managed-config
-    name: Gemini Live model (default gemini-4-live, plus the 3.8 models), thinking level, prompt, VAD, and voice
+    name: Gemini Live model (picker, default gemini-4-live, plus the 3.8 models), thinking level, prompt, VAD, and voice
   - id: web.conversation-ui
     name: Conversation UI panels and controls
   - id: verification.contracts
@@ -32,7 +32,7 @@ stable_contracts:
 
 ## Goal
 
-Build and run a conversational voice agent on Gemini 4 Live (`gemini-4-live`). A Next.js web client joins an Agora channel, a FastAPI backend issues tokens and starts the agent through the `agora-agents` Python SDK, and the agent greets the user first. The page shows a live transcript, agent state and latency metrics. The user can pick an optional thinking level (`low`, `medium`, `high`); it is omitted when unset. The Gemini 3.8 version lives on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
+Build and run a conversational voice agent on Gemini 4 Live (`gemini-4-live`). A Next.js web client joins an Agora channel, a FastAPI backend issues tokens and starts the agent through the `agora-agents` Python SDK, and the agent greets the user first. The page shows a live transcript, agent state and latency metrics. The pre-call card has a model picker (Gemini 4 Live is the default, plus Gemini 3.8 Live and Gemini 3.8 Live Extended Thinking) and an optional thinking level (`low`, `medium`, `high`) that shows only for models that take one; it is omitted when unset. The original standalone Gemini 3.8 version lives on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
 
 Read the repo source before changing it. Do not rebuild the Agora integration from memory.
 
@@ -80,7 +80,7 @@ Key files, relative to the repo root:
 - [web/src/services/api.ts](../../web/src/services/api.ts): browser fetch helpers.
 - [web/src/components/LandingPage.tsx](../../web/src/components/LandingPage.tsx): config fetch, agent start, RTM login, token renewal, teardown.
 - [web/src/components/ConversationComponent.tsx](../../web/src/components/ConversationComponent.tsx): RTC join, microphone, transcript, state and metrics listeners.
-- [web/src/components/ModelChoice.tsx](../../web/src/components/ModelChoice.tsx): model constant and thinking level options.
+- [web/src/components/ModelChoice.tsx](../../web/src/components/ModelChoice.tsx): picker UI. Model list, default model and thinking levels are in [web/src/lib/models.ts](../../web/src/lib/models.ts).
 
 Flow:
 
@@ -135,8 +135,8 @@ API contract (FastAPI, reached by the browser as `/api/*`). Successful responses
 ## Customize
 
 - Persona and greeting: edit `AGENT_INSTRUCTIONS` and `AGENT_GREETING` in `server/src/agent.py`.
-- Model: the web page sends `gemini-4-live`. To test another supported model, send `model` in the `/startAgent` request, or change `DEFAULT_MODEL` in `server/src/agent.py`. The accepted list is `DEMO_MODELS`; `THINKING_MODELS` lists the models that take a thinking level.
-- Default thinking level: the web client sends none until the user picks one. Set the initial state in `web/src/components/LandingPage.tsx` (`useState<ThinkingLevel | undefined>`), or default `thinking_level` in `server/src/agent.py`. Levels are listed in `web/src/components/ModelChoice.tsx` and `THINKING_LEVELS` in `agent.py`.
+- Model picker: options live in `MODELS` in `web/src/lib/models.ts`, each with a label and whether it takes a thinking level. Change the preselected model with `DEFAULT_MODEL` there. To remove an option, delete its entry; to offer only one model, keep a single entry and drop `<ModelChoice>`'s radio group. Server side, `DEFAULT_MODEL` (used when a request has no `model`) and the accepted list `DEMO_MODELS` are in `server/src/agent.py`; `THINKING_MODELS` lists the models that take a thinking level.
+- Default thinking level: the web client sends none until the user picks one. Set the initial state in `web/src/components/LandingPage.tsx` (`useState<ThinkingLevel | undefined>`), or default `thinking_level` in `server/src/agent.py`. Levels are listed in `web/src/lib/models.ts` and `THINKING_LEVELS` in `agent.py`.
 - Voice: the SDK default is `Puck`. `GeminiLive` accepts a `voice` argument; pass it in `mllm_kwargs` in `agent.py`.
 - Session options: change `parameters` or `advanced_features` in `agent.py`. Keep secrets in `server/.env.local`.
 - Ports: set `PORT` for FastAPI and point `AGENT_BACKEND_URL` at it (`dev:parallel` does this on `8110`).
@@ -162,6 +162,7 @@ Success means every command exits 0. In a live run, the page connects, the agent
 
 - Do not set the endpoint URL or headers by hand. The SDK routes each supported model from the model name alone.
 - `GOOGLE_API_KEY`, `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` are all required. If one is missing, the backend still starts but every route returns 500.
+- The thinking-level select is hidden for Gemini 3.8 Live, and `LandingPage.handleModelChange` clears the level when you switch to it, so the request never carries one. If you add a model, set its `thinking` flag in `MODELS` to match `THINKING_MODELS` on the server.
 - A model outside `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` (including `gemini-4-live-translate`), or a `thinkingLevel` other than `low`, `medium` or `high`, is rejected with a 400. So is any thinking level with `models/gemini-3.8-live`.
 - Do not add `web/app/api/**/route.ts`. Next.js must only rewrite `/api/*`; `verify:web:api` fails otherwise.
 - Without `AGENT_BACKEND_URL`, Next.js registers no rewrites and every `/api/*` call returns 404.

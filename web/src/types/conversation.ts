@@ -1,5 +1,7 @@
 import type { RTMClient } from 'agora-rtm';
 
+import type { DemoModel } from '@/lib/models';
+
 /** Session bootstrap from GET /api/get_config (channel + tokens + agent identity). */
 export interface AgoraTokenData {
   token: string;
@@ -17,6 +19,8 @@ export interface AgoraRenewalTokens {
 
 export interface ConversationComponentProps {
   agoraData: AgoraTokenData;
+  /** Model the agent was started with; shown in the pipeline label. */
+  model: DemoModel;
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;
   onEndConversation: () => void;

@@ -2,7 +2,7 @@
 
 A voice agent powered by Gemini 4 Live (`gemini-4-live`) and Agora Conversational AI. A Next.js client talks to a FastAPI backend that uses the Agora Python Agent SDK (`agora-agents`). The agent greets you first, and the page shows a live transcript, agent state, and latency metrics.
 
-Looking for the Gemini 3.8 Live version? It's on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
+Looking for the original standalone Gemini 3.8 Live version? It's on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
 
 ## Prerequisites
 
@@ -40,11 +40,17 @@ bun run dev:parallel
 
 ## Models
 
-Gemini 4 Live (`gemini-4-live`) is the default. `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` are also supported: send one in the `model` field of `POST /startAgent`, or change `DEFAULT_MODEL` in `server/src/agent.py`. Any other model returns 400. The web page always uses `gemini-4-live`.
+The pre-call card has a model picker with three options:
+
+- Gemini 4 Live (`gemini-4-live`), the default
+- Gemini 3.8 Live (`models/gemini-3.8-live`)
+- Gemini 3.8 Live Extended Thinking (`models/gemini-3.8-live-extended-thinking`)
+
+The page sends the choice in the `model` field of `POST /startAgent`. To change the default, edit `DEFAULT_MODEL` in `web/src/lib/models.ts` (and `DEFAULT_MODEL` in `server/src/agent.py` for requests without a model). Any other model returns 400.
 
 ## Thinking level
 
-The pre-call card has an optional thinking level (`low`, `medium`, or `high`). When it is not set, it is left out and the model default applies. It applies to `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`; `models/gemini-3.8-live` rejects it with 400.
+The pre-call card shows an optional thinking level (`low`, `medium`, or `high`) for Gemini 4 Live and Gemini 3.8 Live Extended Thinking. It is hidden for Gemini 3.8 Live, which rejects it with 400, so switching to that model clears it. When no level is set, it is left out and the model default applies.
 
 ## Test
 

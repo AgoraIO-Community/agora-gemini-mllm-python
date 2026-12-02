@@ -1,35 +1,41 @@
 'use client';
 
-// This recipe is conversational only and always uses gemini-4-live (Gemini Live).
-export const DEMO_MODEL = 'gemini-4-live' as const;
-export type DemoModel = typeof DEMO_MODEL;
-export const MODEL_LABEL = 'Gemini 4 Live';
+import {
+  MODELS, THINKING_LEVELS, modelSupportsThinking,
+  type DemoModel, type ThinkingLevel,
+} from '@/lib/models';
 
-// gemini-4-live thinking levels, sent as mllm.params.thinking_level. Leaving
-// it unset omits the param so the model uses its default.
-export const THINKING_LEVELS = [
-  { level: 'low', label: 'Low' },
-  { level: 'medium', label: 'Medium' },
-  { level: 'high', label: 'High' },
-] as const;
-export type ThinkingLevel = (typeof THINKING_LEVELS)[number]['level'];
+export { DEFAULT_MODEL, type DemoModel, type ThinkingLevel } from '@/lib/models';
 
 export function ModelChoice({
-  thinkingLevel, onThinkingLevelChange, disabled = false,
+  model, onModelChange, thinkingLevel, onThinkingLevelChange, disabled = false,
 }: {
+  model: DemoModel;
+  onModelChange: (model: DemoModel) => void;
   thinkingLevel: ThinkingLevel | undefined;
   onThinkingLevelChange: (level: ThinkingLevel | undefined) => void;
   disabled?: boolean;
 }) {
-  return <div className="mt-6 w-full space-y-2 text-left">
-    <p className="text-sm font-medium text-white">{MODEL_LABEL}</p>
-    <p className="text-xs text-muted-foreground">Voice assistant that greets you first. Pick a thinking level to trade latency for reasoning.</p>
-    <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>
-    <select id="thinking-level" value={thinkingLevel ?? ''} disabled={disabled}
-      onChange={event => onThinkingLevelChange(event.target.value === '' ? undefined : event.target.value as ThinkingLevel)}
-      className="w-full rounded-lg border border-[#444] bg-[#101010] px-3 py-2 text-sm text-white disabled:opacity-60">
-      <option value="">Default (not sent)</option>
-      {THINKING_LEVELS.map(({ level, label }) => <option key={level} value={level}>{label}</option>)}
-    </select>
+  return <div className="mt-6 w-full space-y-3 text-left">
+    <fieldset className="space-y-2" disabled={disabled}>
+      <legend className="text-sm font-medium text-white">Model</legend>
+      <div role="radiogroup" aria-label="Model" className="space-y-1.5">
+        {MODELS.map(({ id, label }) => <label key={id}
+          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm text-white ${model === id ? 'border-primary bg-[#1a1a1a]' : 'border-[#444] bg-[#101010]'} ${disabled ? 'opacity-60' : ''}`}>
+          <input type="radio" name="model" value={id} checked={model === id}
+            onChange={() => onModelChange(id)} className="accent-primary" />
+          {label}
+        </label>)}
+      </div>
+    </fieldset>
+    {modelSupportsThinking(model) ? <div className="space-y-2">
+      <label htmlFor="thinking-level" className="text-sm font-medium text-white">Thinking level</label>
+      <select id="thinking-level" value={thinkingLevel ?? ''} disabled={disabled}
+        onChange={event => onThinkingLevelChange(event.target.value === '' ? undefined : event.target.value as ThinkingLevel)}
+        className="w-full rounded-lg border border-[#444] bg-[#101010] px-3 py-2 text-sm text-white disabled:opacity-60">
+        <option value="">Default (not sent)</option>
+        {THINKING_LEVELS.map(({ level, label }) => <option key={level} value={level}>{label}</option>)}
+      </select>
+    </div> : null}
   </div>;
 }

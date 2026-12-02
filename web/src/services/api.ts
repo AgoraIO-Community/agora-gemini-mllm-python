@@ -1,3 +1,5 @@
+import type { DemoModel } from '../lib/models'
+
 const API_BASE_URL = '/api'
 
 export interface GetConfigResponse {
@@ -35,8 +37,9 @@ export async function getConfig(options?: { channel?: string; uid?: string | num
 }
 
 export interface StartAgentOptions {
-  model: 'gemini-4-live'
-  /** Sent as mllm.params.thinking_level. Omit for the model default. */
+  /** Model id: gemini-4-live (default), models/gemini-3.8-live or models/gemini-3.8-live-extended-thinking. */
+  model: DemoModel
+  /** Not allowed with models/gemini-3.8-live (the server returns 400). */
   thinkingLevel?: 'low' | 'medium' | 'high'
 }
 
