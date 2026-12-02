@@ -177,3 +177,31 @@ body {
 		max-height: 3.5rem;
 	}
 }
+
+/* Thinking-level step slider (native range input, themed with the app tokens). */
+@layer components {
+	.step-slider {
+		@apply relative z-10 block h-5 w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-60;
+	}
+	.step-slider:focus-visible {
+		@apply outline-none;
+	}
+	.step-slider::-webkit-slider-runnable-track {
+		@apply h-1 rounded-full bg-[#444];
+	}
+	.step-slider::-moz-range-track {
+		@apply h-1 rounded-full bg-[#444];
+	}
+	.step-slider::-webkit-slider-thumb {
+		@apply -mt-1.5 h-4 w-4 appearance-none rounded-full border-2 border-[#101010] bg-primary transition-shadow;
+	}
+	.step-slider::-moz-range-thumb {
+		@apply h-4 w-4 rounded-full border-2 border-[#101010] bg-primary transition-shadow;
+	}
+	.step-slider:focus-visible::-webkit-slider-thumb {
+		@apply ring-2 ring-ring ring-offset-2 ring-offset-[#101010];
+	}
+	.step-slider:focus-visible::-moz-range-thumb {
+		@apply ring-2 ring-ring ring-offset-2 ring-offset-[#101010];
+	}
+}

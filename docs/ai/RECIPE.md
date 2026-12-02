@@ -135,7 +135,7 @@ API contract (FastAPI, reached by the browser as `/api/*`). Successful responses
 ## Customize
 
 - Persona and greeting: edit `AGENT_INSTRUCTIONS` and `AGENT_GREETING` in `server/src/agent.py`.
-- Model picker: options live in `MODELS` in `web/src/lib/models.ts`, each with a label and whether it takes a thinking level. Change the preselected model with `DEFAULT_MODEL` there. To remove an option, delete its entry; to offer only one model, keep a single entry and drop `<ModelChoice>`'s radio group. Server side, `DEFAULT_MODEL` (used when a request has no `model`) and the accepted list `DEMO_MODELS` are in `server/src/agent.py`; `THINKING_MODELS` lists the models that take a thinking level.
+- Model picker (a segmented radio control): options live in `MODELS` in `web/src/lib/models.ts`, each with a label and whether it takes a thinking level. Change the preselected model with `DEFAULT_MODEL` there. To remove an option, delete its entry; to offer only one model, keep a single entry and drop `<ModelChoice>`'s radio group. Server side, `DEFAULT_MODEL` (used when a request has no `model`) and the accepted list `DEMO_MODELS` are in `server/src/agent.py`; `THINKING_MODELS` lists the models that take a thinking level.
 - Default thinking level: the web client sends none until the user picks one. Set the initial state in `web/src/components/LandingPage.tsx` (`useState<ThinkingLevel | undefined>`), or default `thinking_level` in `server/src/agent.py`. Levels are listed in `web/src/lib/models.ts` and `THINKING_LEVELS` in `agent.py`.
 - Voice: the SDK default is `Puck`. `GeminiLive` accepts a `voice` argument; pass it in `mllm_kwargs` in `agent.py`.
 - Session options: change `parameters` or `advanced_features` in `agent.py`. Keep secrets in `server/.env.local`.
@@ -162,7 +162,7 @@ Success means every command exits 0. In a live run, the page connects, the agent
 
 - Do not set the endpoint URL or headers by hand. The SDK routes each supported model from the model name alone.
 - `GOOGLE_API_KEY`, `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` are all required. If one is missing, the backend still starts but every route returns 500.
-- The thinking-level select is hidden for Gemini 3.8 Live, and `LandingPage.handleModelChange` clears the level when you switch to it, so the request never carries one. If you add a model, set its `thinking` flag in `MODELS` to match `THINKING_MODELS` on the server.
+- The thinking-level step slider (Default, Low, Medium, High) is hidden for Gemini 3.8 Live, and `LandingPage.handleModelChange` clears the level when you switch to it, so the request never carries one. If you add a model, set its `thinking` flag in `MODELS` to match `THINKING_MODELS` on the server.
 - A model outside `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` (including `gemini-4-live-translate`), or a `thinkingLevel` other than `low`, `medium` or `high`, is rejected with a 400. So is any thinking level with `models/gemini-3.8-live`.
 - Do not add `web/app/api/**/route.ts`. Next.js must only rewrite `/api/*`; `verify:web:api` fails otherwise.
 - Without `AGENT_BACKEND_URL`, Next.js registers no rewrites and every `/api/*` call returns 404.

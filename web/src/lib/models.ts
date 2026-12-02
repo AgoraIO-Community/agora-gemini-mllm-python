@@ -36,3 +36,9 @@ export function buildStartOptions(model: DemoModel, thinkingLevel: ThinkingLevel
     ...(thinkingLevel !== undefined && modelSupportsThinking(model) ? { thinkingLevel } : {}),
   }
 }
+
+/** Slider stops: index 0 is Default (no level sent), then each thinking level in order. */
+export const THINKING_STOPS = [
+  { level: undefined, label: 'Default' },
+  ...THINKING_LEVELS,
+] as const

@@ -2,6 +2,8 @@
 
 A voice agent powered by Gemini 4 Live (`gemini-4-live`) and Agora Conversational AI. A Next.js client talks to a FastAPI backend that uses the Agora Python Agent SDK (`agora-agents`). The agent greets you first, and the page shows a live transcript, agent state, and latency metrics.
 
+![Pre-call card with the model picker and thinking-level slider](docs/images/quickstart.png)
+
 Looking for the original standalone Gemini 3.8 Live version? It's on the [gemini-live-3.8](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/gemini-live-3.8) branch.
 
 ## Prerequisites

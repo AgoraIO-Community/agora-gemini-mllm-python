@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { buildStartOptions, DEFAULT_MODEL, MODELS, modelSupportsThinking } from './models'
+import { buildStartOptions, DEFAULT_MODEL, MODELS, modelSupportsThinking, THINKING_STOPS } from './models'
 
 test('Gemini 4 Live is the default and the first option', () => {
   expect(DEFAULT_MODEL).toBe('gemini-4-live')
@@ -27,4 +27,9 @@ test('thinking models send the level only when set', () => {
     model: 'models/gemini-3.8-live-extended-thinking',
     thinkingLevel: 'low',
   })
+})
+
+test('slider stops are Default (no level) then low, medium, high', () => {
+  expect(THINKING_STOPS.map((s) => s.label)).toEqual(['Default', 'Low', 'Medium', 'High'])
+  expect(THINKING_STOPS.map((s) => s.level)).toEqual([undefined, 'low', 'medium', 'high'])
 })
