@@ -1,8 +1,6 @@
 'use client';
 
 // This recipe is conversational only and always uses gemini-4-live (Gemini Live).
-// Live translation has its own quickstart:
-// agora-gemini-4-live-translate-python.
 export const DEMO_MODEL = 'gemini-4-live' as const;
 export type DemoModel = typeof DEMO_MODEL;
 export const MODEL_LABEL = 'Gemini 4 Live';

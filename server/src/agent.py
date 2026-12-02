@@ -18,8 +18,7 @@ from agora_agent.core.api_error import ApiError
 
 logger = logging.getLogger("uvicorn.error")
 
-# This recipe is conversational only. Live translation has its own quickstart:
-# agora-gemini-4-live-translate-python.
+# This recipe is conversational only.
 DEMO_MODELS = {
     GeminiLiveModels.LIVE_4,
 }

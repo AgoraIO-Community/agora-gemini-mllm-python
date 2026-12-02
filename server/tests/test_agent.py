@@ -121,9 +121,9 @@ def test_start_validates_arguments(fake_env):
     # The 3.8 models are no longer offered by this recipe.
     with pytest.raises(ValueError, match="Invalid model"):
         asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="models/gemini-3.8-live"))
-    # Live translation moved to agora-gemini-4-live-translate-python.
+    # Any other model name is rejected.
     with pytest.raises(ValueError, match="Invalid model"):
-        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="gemini-4-live-translate"))
+        asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, model="not-a-real-model"))
 
 
 def test_gemini_4_live_routes_without_hand_rolled_url(fake_env, monkeypatch):
