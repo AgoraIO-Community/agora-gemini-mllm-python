@@ -5,7 +5,7 @@
 ## Trust Model
 
 - The browser is untrusted. It may only see Agora tokens issued by the FastAPI server.
-- The FastAPI server is the only process that holds `AGORA_APP_CERTIFICATE` and any future BYOK keys.
+- The FastAPI server is the only process that holds `AGORA_APP_CERTIFICATE` and any future vendor API keys.
 - The Next.js process sees `AGENT_BACKEND_URL` (a server-side build env var) but does not see any Agora secret.
 - The FastAPI server has no per-user authentication today; the threat model assumes the backend URL is gated upstream.
 
@@ -81,4 +81,4 @@ If you need real auth, add a FastAPI dependency that validates a header on each 
 
 ## Related Deep Dives
 
-- [Managed Agent Config](L2/managed_agent_config.md) — Where to plug BYOK vendor keys.
+- [Managed Agent Config](L2/managed_agent_config.md) — Where to plug in vendor API keys.

@@ -43,7 +43,7 @@ Implement these pieces in order:
 
 - Browser code calls `/api/*`; FastAPI owns the real `/get_config`, `/startAgent`, and `/stopAgent` routes.
 - Do not add Next Route Handlers or `web/proxy.ts` for agent/token logic.
-- `AGORA_APP_CERTIFICATE` and BYOK provider keys never enter `web/`.
+- `AGORA_APP_CERTIFICATE` and `GOOGLE_API_KEY` never enter `web/`.
 - `AGENT_BACKEND_URL` is a Next server-time env var, not a `NEXT_PUBLIC_*` value.
 - Token generation produces a token usable for both RTC and RTM.
 - RTM login identity must match the token subject; renewal uses separate RTC and RTM `getConfig` calls when UIDs differ.
