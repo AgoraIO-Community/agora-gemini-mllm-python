@@ -1,6 +1,6 @@
 # agora-gemini-mllm-python
 
-A voice agent powered by Gemini 4 Live (`gemini-4-live`) and Agora Conversational AI. A Next.js client talks to a FastAPI backend that uses the Agora Python Agent SDK (`agora-agents`). The agent greets you first, and the page shows a live transcript, agent state, and latency metrics.
+A voice agent powered by Gemini Live Duplex 1 (`GeminiLiveDuplexModels.LIVE_DUPLEX_1`) and Agora Conversational AI. A Next.js client talks to a FastAPI backend that uses the Agora Python Agent SDK (`agora-agents`). The agent greets you first, and the page shows a live transcript, agent state, and latency metrics.
 
 ![Model dropdown and thinking-level slider](docs/images/quickstart.gif)
 
@@ -37,14 +37,16 @@ bun run dev:parallel
 
 - The browser calls `/api/*`, and Next.js rewrites those requests to FastAPI.
 - FastAPI issues the RTC and RTM token and starts and stops the agent through the Agora Python Agent SDK.
-- The agent uses a single `GeminiLive` provider; the prompt, greeting, and session settings are in `server/src/agent.py`.
+- The agent uses a single provider (`GeminiLiveDuplex` for the default model, `GeminiLive` for the others); the prompt, greeting, and session settings are in `server/src/agent.py`.
 - The browser joins the channel with Agora RTC and receives transcripts, state, and metrics over RTM.
 
 ## Models
 
-The pre-call card has a model dropdown with three options:
+The pre-call card has a model dropdown with five options. The code refers to the two new models through the SDK constants `GeminiLiveModels.LIVE_1` and `GeminiLiveDuplexModels.LIVE_DUPLEX_1`. Duplex 1 runs on the separate `GeminiLiveDuplex` class, not `GeminiLive`.
 
-- Gemini 4 Live (`gemini-4-live`), the default
+- Gemini Live Duplex 1 (`models/gemini-live-duplex-1`), the default: English (en-US) only, server VAD only, no conversation history or text input, prebuilt voices only. The recipe sends none of those unsupported settings, and no transcription flags.
+- Gemini Live 1 (`models/gemini-live-1`)
+- Gemini 4 Live (`gemini-4-live`)
 - Gemini 3.8 Live (`models/gemini-3.8-live`)
 - Gemini 3.8 Extended Thinking (`models/gemini-3.8-live-extended-thinking`)
 
@@ -52,7 +54,7 @@ The page sends the choice in the `model` field of `POST /startAgent`. To change 
 
 ## Thinking level
 
-The pre-call card shows an optional thinking level (`low`, `medium`, or `high`) for Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, which rejects it with 400, so switching to that model clears it. When no level is set, it is left out and the model default applies.
+The pre-call card shows an optional thinking level (`low`, `medium`, or `high`) for Gemini Live 1, Gemini Live Duplex 1, Gemini 4 Live and Gemini 3.8 Extended Thinking. It is hidden for Gemini 3.8 Live, which rejects it with 400, so switching to that model clears it. When no level is set, it is left out and the model default applies.
 
 ## Test
 

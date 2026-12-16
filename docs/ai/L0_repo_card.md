@@ -1,6 +1,6 @@
 # agora-gemini-mllm-python — Repo Card
 
-> Gemini Live voice agent demo, default gemini-4-live, with a web model dropdown for the Gemini 3.8 models (optional thinking level): Next.js client + FastAPI backend using the published `agora-agents==2.16.0` Agora Agent SDK.
+> Gemini Live voice agent demo, default Gemini Live Duplex 1, with a web model dropdown for Gemini Live 1, Gemini 4 Live and the Gemini 3.8 models (optional thinking level): Next.js client + FastAPI backend using `agora-agents>=2.19.0,<3.0.0` Agora Agent SDK.
 
 ## Identity
 
@@ -11,7 +11,7 @@
 | Language      | Python 3.10+ (FastAPI + uvicorn) backend + Next.js 16 / React 19 web  |
 | Deploy Target | `web/` as Next.js app, `server/` as a reachable FastAPI service      |
 | Owner         | Agora Conversational AI DevEx                                        |
-| Last Reviewed | 2026-11-09                                                           |
+| Last Reviewed | 2026-12-16                                                           |
 | Recipe Role   | `base`                                                               |
 | Recipe Version | `1.0.0`                                                             |
 | Recipe Status | `experimental`                                                       |

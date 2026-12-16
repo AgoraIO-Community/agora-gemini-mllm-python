@@ -74,7 +74,7 @@ fastapi>=0.100.0
 uvicorn>=0.20.0
 requests>=2.31.0
 python-dotenv>=1.0.0
-agora-agents==2.16.0
+agora-agents>=2.19.0,<3.0.0
 ```
 
 The SDK is pinned to an exact release for reproducible behavior.
