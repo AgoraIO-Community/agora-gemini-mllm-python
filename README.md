@@ -42,13 +42,19 @@ bun run dev:parallel
 
 ## Models
 
-The pre-call card has a model dropdown with five options. The code refers to the two new models through the SDK constants `GeminiLiveModels.LIVE_1` and `GeminiLiveDuplexModels.LIVE_DUPLEX_1`. Duplex 1 runs on the separate `GeminiLiveDuplex` class, not `GeminiLive`.
+The pre-call card has a model dropdown with five options:
 
-- Gemini Live Duplex 1 (`models/gemini-live-duplex-1`), the default: English (en-US) only, server VAD only, no conversation history or text input, prebuilt voices only. The recipe sends none of those unsupported settings, and no transcription flags.
-- Gemini Live 1 (`models/gemini-live-1`)
-- Gemini 4 Live (`gemini-4-live`)
-- Gemini 3.8 Live (`models/gemini-3.8-live`)
-- Gemini 3.8 Extended Thinking (`models/gemini-3.8-live-extended-thinking`)
+| Model | Model ID | SDK class | Thinking level | Notes |
+|---|---|---|---|---|
+| **Gemini Live Duplex 1** (default) | `models/gemini-live-duplex-1` | `GeminiLiveDuplex` | Optional | Full-duplex. English (en-US) only, server VAD only, no conversation history or text input, prebuilt voices only. |
+| Gemini Live 1 | `models/gemini-live-1` | `GeminiLive` | Optional | |
+| Gemini 4 Live | `gemini-4-live` | `GeminiLive` | Optional | |
+| Gemini 3.8 Live | `models/gemini-3.8-live` | `GeminiLive` | Not supported | A thinking level returns 400. |
+| Gemini 3.8 Extended Thinking | `models/gemini-3.8-live-extended-thinking` | `GeminiLive` | Optional | |
+
+Gemini Live Duplex 1 and Gemini Live 1 need `agora-agents` 2.20.0 or later. The SDK also supports `gemini-4-live-translate` for speech translation; this demo is conversational and does not offer it.
+
+The code refers to the two new models through the SDK constants `GeminiLiveModels.LIVE_1` and `GeminiLiveDuplexModels.LIVE_DUPLEX_1`. For Duplex 1 the recipe sends none of the unsupported settings, and no transcription flags.
 
 The page sends the choice in the `model` field of `POST /startAgent`. To change the default, edit `DEFAULT_MODEL` in `web/src/lib/models.ts` (and `DEFAULT_MODEL` in `server/src/agent.py` for requests without a model). Any other model returns 400.
 
