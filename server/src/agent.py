@@ -8,7 +8,7 @@ import os
 import time
 from typing import Any, Dict, Optional
 
-from agora_agent import Area, AsyncAgora
+from agora_agent import Area, AsyncAgora, GeminiLiveDuplex, GeminiLiveDuplexModels
 from agora_agent.agentkit import Agent as AgoraAgent
 from agora_agent.agentkit import GeminiLive
 from agora_agent.agentkit.preview import PreviewFeatures, create_preview_session_clients
@@ -21,14 +21,22 @@ logger = logging.getLogger("uvicorn.error")
 # Models this recipe accepts. The SDK routes each one by model name; never set
 # hosts or headers here. Change DEFAULT_MODEL to feature a different model, or
 # send "model" in the /startAgent request to pick one per call.
-DEFAULT_MODEL = GeminiLiveModels.LIVE_4
+DEFAULT_MODEL = GeminiLiveDuplexModels.LIVE_DUPLEX_1
 DEMO_MODELS = (
+    GeminiLiveDuplexModels.LIVE_DUPLEX_1,
+    GeminiLiveModels.LIVE_1,
     GeminiLiveModels.LIVE_4,
     GeminiLiveModels.LIVE_38,
     GeminiLiveModels.LIVE_38_EXTENDED_THINKING,
 )
 # Plain models/gemini-3.8-live has no thinking level.
+# Gemini Live Duplex 1 uses its own GeminiLiveDuplex class (vendor gemini_duplex,
+# Interactions API). It is English (en-US) only, server VAD only (the SDK always
+# sends it), prebuilt voices only, and takes no conversation history or text
+# input, so the recipe sets no voice, language, or Google Search for it.
 THINKING_MODELS = frozenset({
+    GeminiLiveDuplexModels.LIVE_DUPLEX_1,
+    GeminiLiveModels.LIVE_1,
     GeminiLiveModels.LIVE_4,
     GeminiLiveModels.LIVE_38_EXTENDED_THINKING,
 })
@@ -119,14 +127,17 @@ class Agent:
         mllm_kwargs: Dict[str, Any] = dict(
             api_key=self.google_api_key,
             model=model,
-            transcribe_agent=True,
-            transcribe_user=True,
             instructions=AGENT_INSTRUCTIONS,
             greeting_message=AGENT_GREETING,
         )
         if thinking_level is not None:
             mllm_kwargs["thinking_level"] = thinking_level
-        mllm = GeminiLive(**mllm_kwargs)
+        if model == GeminiLiveDuplexModels.LIVE_DUPLEX_1:
+            # GeminiLiveDuplex has no transcribe_agent/transcribe_user options, so
+            # none are passed. The SDK sets the Interactions url and server VAD.
+            mllm = GeminiLiveDuplex(**mllm_kwargs)
+        else:
+            mllm = GeminiLive(transcribe_agent=True, transcribe_user=True, **mllm_kwargs)
 
         # RTM + metrics/errors, same as the original recipe: the web client logs in
         # to RTM (Agora toolkit) and renders transcripts, agent state, latency

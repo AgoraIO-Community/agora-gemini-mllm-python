@@ -37,7 +37,7 @@ export async function getConfig(options?: { channel?: string; uid?: string | num
 }
 
 export interface StartAgentOptions {
-  /** Model id: gemini-4-live (default), models/gemini-3.8-live or models/gemini-3.8-live-extended-thinking. */
+  /** Model id: models/gemini-live-duplex-1 (default), models/gemini-live-1, gemini-4-live, models/gemini-3.8-live or models/gemini-3.8-live-extended-thinking. */
   model: DemoModel
   /** Not allowed with models/gemini-3.8-live (the server returns 400). */
   thinkingLevel?: 'low' | 'medium' | 'high'

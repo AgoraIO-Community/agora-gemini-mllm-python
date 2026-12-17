@@ -74,11 +74,47 @@ def test_start_wires_gemini_4_live_and_returns_shape(fake_env, monkeypatch):
     assert captured["remote_uids"] == ["222"]
 
 
-def test_default_model_is_gemini_4_live(fake_env, monkeypatch):
+def test_default_model_is_gemini_live_duplex_1(fake_env, monkeypatch):
     agent = _fresh_agent_module()
     _, _, captured = _capture_start(monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2)
-    assert captured["mllm"]["params"]["model"] == "gemini-4-live"
+    assert captured["mllm"]["vendor"] == "gemini_duplex"
+    assert captured["mllm"]["params"]["model"] == "models/gemini-live-duplex-1"
     assert "thinking_level" not in captured["mllm"]["params"]
+
+
+def test_gemini_live_1_uses_gemini_vendor(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    _, _, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model="models/gemini-live-1"
+    )
+    assert captured["mllm"]["vendor"] == "gemini"
+    assert captured["mllm"]["params"]["model"] == "models/gemini-live-1"
+
+
+@pytest.mark.parametrize("model", ["models/gemini-live-1", "models/gemini-live-duplex-1"])
+@pytest.mark.parametrize("level", ["low", "medium", "high"])
+def test_new_models_send_thinking_level(fake_env, monkeypatch, model, level):
+    agent = _fresh_agent_module()
+    _, _, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model=model, thinking_level=level
+    )
+    assert captured["mllm"]["params"]["model"] == model
+    assert captured["mllm"]["params"]["thinking_level"] == level
+
+
+def test_duplex_uses_gemini_live_duplex_with_minimal_options(fake_env, monkeypatch):
+    # Gemini Live Duplex 1: English only, server VAD only, no history or text input, prebuilt voices only.
+    agent = _fresh_agent_module()
+    _, _, captured = _capture_start(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model="models/gemini-live-duplex-1"
+    )
+    mllm = captured["mllm"]
+    assert mllm["vendor"] == "gemini_duplex"
+    assert mllm["url"] == "wss://generativelanguage.googleapis.com/v1beta/interactions/live"
+    assert mllm["turn_detection"] == {"mode": "server_vad"}
+    assert mllm["params"]["model"] == "models/gemini-live-duplex-1"
+    for absent in ("voice", "language", "google_search", "transcribe_agent", "transcribe_user", "language_codes", "messages", "input_modalities"):
+        assert absent not in mllm["params"] and absent not in mllm
 
 
 @pytest.mark.parametrize("level", ["low", "medium", "high"])
@@ -104,8 +140,11 @@ def test_thinking_levels_match_sdk():
     from agora_agent.agentkit.vendors.mllm import GEMINI_THINKING_LEVELS
     agent = _fresh_agent_module()
     assert agent.THINKING_LEVELS == frozenset(GEMINI_THINKING_LEVELS)
-    assert agent.DEFAULT_MODEL == "gemini-4-live"
+    assert agent.DEFAULT_MODEL == "models/gemini-live-duplex-1"
+    assert agent.DEMO_MODELS[:2] == ("models/gemini-live-duplex-1", "models/gemini-live-1")
     assert set(agent.DEMO_MODELS) == {
+        "models/gemini-live-1",
+        "models/gemini-live-duplex-1",
         "gemini-4-live",
         "models/gemini-3.8-live",
         "models/gemini-3.8-live-extended-thinking",
@@ -258,6 +297,7 @@ PROPERTY_KEYS = [
 @pytest.mark.parametrize(
     "model,extra,params",
     [
+        ("models/gemini-live-1", {}, {"model": "models/gemini-live-1", "voice": "Puck", "instructions": PROMPT, **TRANSCRIBE}),
         ("gemini-4-live", {}, {"model": "gemini-4-live", "voice": "Puck", "instructions": PROMPT, **TRANSCRIBE}),
         (
             "gemini-4-live",
@@ -299,3 +339,22 @@ def test_join_body_matches_the_ga_gemini_body(fake_env, monkeypatch, model, extr
     assert props["mllm"]["vendor"] == "gemini"
     assert props["mllm"]["url"] == "https://generativelanguage.googleapis.com"
     assert props["mllm"]["params"] == params
+
+
+def test_duplex_join_body(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    body = _join_body(
+        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2,
+        model="models/gemini-live-duplex-1", thinking_level="low",
+    )
+    props = body["properties"]
+    assert sorted(props) == PROPERTY_KEYS
+    assert props["advanced_features"] == {"enable_mllm": True, "enable_rtm": True}
+    mllm = props["mllm"]
+    assert "enable" not in mllm
+    assert sorted(mllm) == ["api_key", "greeting_message", "params", "turn_detection", "url", "vendor"]
+    assert mllm["vendor"] == "gemini_duplex"
+    assert mllm["url"] == "wss://generativelanguage.googleapis.com/v1beta/interactions/live"
+    assert mllm["turn_detection"] == {"mode": "server_vad"}
+    assert mllm["greeting_message"] == GREETING
+    assert mllm["params"] == {"model": "models/gemini-live-duplex-1", "instructions": PROMPT, "thinking_level": "low"}

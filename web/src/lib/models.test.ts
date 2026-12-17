@@ -2,18 +2,22 @@ import { expect, test } from 'bun:test'
 
 import { buildStartOptions, DEFAULT_MODEL, MODELS, modelSupportsThinking, THINKING_STOPS } from './models'
 
-test('Gemini 4 Live is the default and the first option', () => {
-  expect(DEFAULT_MODEL).toBe('gemini-4-live')
+test('Gemini Live Duplex 1 is the default and the first option', () => {
+  expect(DEFAULT_MODEL).toBe('models/gemini-live-duplex-1')
   expect(MODELS[0].id as string).toBe(DEFAULT_MODEL)
-  expect(MODELS.map((m) => m.label)).toEqual(['Gemini 4 Live', 'Gemini 3.8 Live', 'Gemini 3.8 Extended Thinking'])
+  expect(MODELS.map((m) => m.label)).toEqual(['Gemini Live Duplex 1', 'Gemini Live 1', 'Gemini 4 Live', 'Gemini 3.8 Live', 'Gemini 3.8 Extended Thinking'])
   expect(MODELS.map((m) => m.hint)).toEqual([
-    'Default · thinking level optional',
+    'Default · English only · thinking level optional',
+    'Thinking level optional',
+    'Thinking level optional',
     'Previous generation',
     'Previous generation · thinking level optional',
   ])
 })
 
 test('only plain 3.8 hides the thinking level', () => {
+  expect(modelSupportsThinking('models/gemini-live-1')).toBe(true)
+  expect(modelSupportsThinking('models/gemini-live-duplex-1')).toBe(true)
   expect(modelSupportsThinking('gemini-4-live')).toBe(true)
   expect(modelSupportsThinking('models/gemini-3.8-live')).toBe(false)
   expect(modelSupportsThinking('models/gemini-3.8-live-extended-thinking')).toBe(true)

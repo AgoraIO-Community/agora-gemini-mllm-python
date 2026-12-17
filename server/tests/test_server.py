@@ -37,7 +37,7 @@ def test_start_agent_calls_agent_and_returns_shape(client):
         "status": "started",
     }
     assert client.fake_agent.started == [("ch", 111, 222, None)]
-    assert client.fake_agent.selection == ("gemini-4-live", None)
+    assert client.fake_agent.selection == ("models/gemini-live-duplex-1", None)
 
 
 def test_start_agent_forwards_thinking_level(client):
@@ -72,7 +72,7 @@ def test_start_agent_validation_errors_are_400_with_real_agent(fake_env, server_
 
 
 def test_start_agent_forwards_38_models(client):
-    for model, level in (("models/gemini-3.8-live", None), ("models/gemini-3.8-live-extended-thinking", "low")):
+    for model, level in (("models/gemini-live-duplex-1", "medium"), ("models/gemini-3.8-live", None), ("models/gemini-3.8-live-extended-thinking", "low")):
         body = {"channelName": "ch", "rtcUid": 111, "userUid": 222, "model": model}
         if level:
             body["thinkingLevel"] = level
