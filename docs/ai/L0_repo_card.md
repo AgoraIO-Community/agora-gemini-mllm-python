@@ -1,6 +1,6 @@
 # agora-gemini-mllm-python — Repo Card
 
-> Gemini Live voice agent demo, default Gemini Live Duplex 1, with a web model dropdown for Gemini Live 1, Gemini 4 Live and the Gemini 3.8 models (optional thinking level): Next.js client + FastAPI backend using `agora-agents>=2.19.0,<3.0.0` Agora Agent SDK.
+> Gemini Live voice agent demo, default Gemini Live Duplex 1, with a web model dropdown for Gemini Live 1, Gemini 4 Live and the Gemini 3.8 models (optional thinking level): Next.js client + FastAPI backend using `agora-agents>=2.20.0,<3.0.0` Agora Agent SDK.
 
 ## Identity
 

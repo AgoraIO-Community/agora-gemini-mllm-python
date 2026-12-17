@@ -39,7 +39,7 @@ Read the repo source before changing it. Do not rebuild the Agora integration fr
 ## Stack and prerequisites
 
 - Python 3.10+ and [Bun](https://bun.sh). Node.js 22+ for the Next.js build.
-- Backend: FastAPI, uvicorn, `agora-agents>=2.19.0,<3.0.0` (ranged in `server/requirements.txt` and `pyproject.toml`).
+- Backend: FastAPI, uvicorn, `agora-agents>=2.20.0,<3.0.0` (ranged in `server/requirements.txt` and `pyproject.toml`).
 - Web: Next.js 16, React 19, `agora-rtc-sdk-ng`, `agora-rtm`, `agora-agent-client-toolkit` 2.10.0, `agora-agent-uikit` 1.1.0.
 - An Agora project with an App ID and App Certificate ([Agora Console](https://console.agora.io)).
 - A Google API key with access to the Gemini Live API.
