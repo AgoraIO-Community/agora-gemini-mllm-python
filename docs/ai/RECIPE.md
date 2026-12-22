@@ -39,7 +39,7 @@ Read the repo source before changing it. Do not rebuild the Agora integration fr
 ## Stack and prerequisites
 
 - Python 3.10+ and [Bun](https://bun.sh). Node.js 22+ for the Next.js build.
-- Backend: FastAPI, uvicorn, `agora-agents>=2.20.0,<3.0.0` (ranged in `server/requirements.txt` and `pyproject.toml`).
+- Backend: FastAPI, uvicorn, `agora-agents==3.0.0b1` (the v3 SDK, a PyPI pre-release pinned exactly in `server/requirements.txt` and `pyproject.toml`). The v2 recipe lives on the `v2` branch.
 - Web: Next.js 16, React 19, `agora-rtc-sdk-ng`, `agora-rtm`, `agora-agent-client-toolkit` 2.10.0, `agora-agent-uikit` 1.1.0.
 - An Agora project with an App ID and App Certificate ([Agora Console](https://console.agora.io)).
 - A Google API key with access to the Gemini Live API.
@@ -92,45 +92,42 @@ Flow:
 
 ## How the agent is configured
 
-`Agent.start` in `server/src/agent.py` builds one `GeminiLive` provider and attaches it with `with_mllm`:
+`Agent.start` in `server/src/agent.py` builds one Gemini provider and attaches it with `with_mllm`:
 
 ```python
-mllm_kwargs = dict(
-    api_key=self.google_api_key,
-    model=model,                       # GeminiLiveDuplexModels.LIVE_DUPLEX_1 by default; see Models below
-    transcribe_agent=True,
-    transcribe_user=True,
-    instructions=AGENT_INSTRUCTIONS,   # system prompt
-    greeting_message=AGENT_GREETING,   # spoken first
-)
+mllm_kwargs = dict(api_key=self.google_api_key, model=model)  # DEFAULT_MODEL is Gemini Live Duplex 1
 if thinking_level is not None:
     mllm_kwargs["thinking_level"] = thinking_level   # low, medium or high
-mllm = GeminiLive(**mllm_kwargs)
+if model == GeminiLiveDuplexModels.LIVE_DUPLEX_1:
+    mllm = GeminiLiveDuplex(**mllm_kwargs)           # vendor gemini_duplex, server VAD
+else:
+    mllm = GeminiLive(transcribe_agent=True, transcribe_user=True, **mllm_kwargs)
 
 agora_agent = AgoraAgent(
     client=self.client,
-    advanced_features={"enable_rtm": True},
-    parameters={"data_channel": "rtm", "enable_error_message": True, "enable_metrics": True},
+    instructions=AGENT_INSTRUCTIONS,   # agent.instructions
+    greeting=AGENT_GREETING,           # agent.greeting, spoken first
 ).with_mllm(mllm)
 
 session = agora_agent.create_async_session(
     channel=channel_name, agent_uid=str(agent_uid),
-    remote_uids=[str(user_uid)], expires_in=3600,
+    remote_uids=[str(user_uid)], max_duration=3600,  # seconds; replaces v2 expires_in
+    audio_scenario="chorus",  # sent as transport.audio_scenario
 )
-agent_id = await session.start()
+agent_id = await session.start()  # ephemeral v3 session; agora-feature: gemini added by the SDK when needed
 ```
 
-`AGENT_INSTRUCTIONS` and `AGENT_GREETING` are constants at the top of `agent.py`. Five models are accepted: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, the default, `DEFAULT_MODEL`), `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` (SDK constants `GeminiLiveDuplexModels.LIVE_DUPLEX_1`, `GeminiLiveModels.LIVE_1`, `GeminiLiveModels.LIVE_4`, `LIVE_38`, `LIVE_38_EXTENDED_THINKING`; use the constants and require SDK 2.20.0 or later). Duplex 1 is not a `GeminiLive` model: the recipe builds a `GeminiLiveDuplex` (vendor `gemini_duplex`, Interactions API url, server VAD always sent) with only the API key, instructions, greeting and optional thinking level. It is English (en-US) only, takes no conversation history or text input, and only prebuilt voices, so no voice, language or Google Search is set; transcription flags are `GeminiLive`-only and not passed. The greeting and system prompt apply to all of them, and the SDK routes each model by name.
+`AGENT_INSTRUCTIONS` and `AGENT_GREETING` are constants at the top of `agent.py`. Five models are accepted: `models/gemini-live-duplex-1` (Gemini Live Duplex 1, the default, `DEFAULT_MODEL`), `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` (SDK constants `GeminiLiveDuplexModels.LIVE_DUPLEX_1`, `GeminiLiveModels.LIVE_1`, `GeminiLiveModels.LIVE_4`, `LIVE_38`, `LIVE_38_EXTENDED_THINKING`; use the constants; the recipe pins `agora-agents==3.0.0b1`). Duplex 1 is not a `GeminiLive` model: the recipe builds a `GeminiLiveDuplex` (vendor `gemini_duplex`, Interactions API url, server VAD always sent) with only the API key and optional thinking level. It is English (en-US) only, takes no conversation history or text input, and only prebuilt voices, so no voice, language or Google Search is set; transcription flags are `GeminiLive`-only and not passed. The greeting and system prompt apply to all of them. Every model runs as an ephemeral v3 session; the SDK adds `agora-feature: gemini` for duplex, Gemini Live 1 and Gemini 4 Live.
 
 API contract (FastAPI, reached by the browser as `/api/*`). Successful responses use `{ "code": 0, "msg": "success", "data": ... }`.
 
 | Route | Input | Output |
 | ----- | ----- | ------ |
 | `GET /get_config` | query `channel?`, `uid?` (missing, zero or negative `uid` is replaced by a generated one) | `data.app_id`, `data.token`, `data.uid`, `data.channel_name`, `data.agent_uid` |
-| `POST /startAgent` | `{ channelName, rtcUid, userUid, model, thinkingLevel?, parameters? }` | `data.agent_id`, `data.channel_name`, `data.status` |
+| `POST /startAgent` | `{ channelName, rtcUid, userUid, model, thinkingLevel? }` | `data.agent_id`, `data.channel_name`, `data.status` |
 | `POST /stopAgent` | `{ agentId }` | `{ code: 0, msg: "success" }` |
 
-`model` is optional and defaults to `models/gemini-live-duplex-1`; it may also be `models/gemini-live-1`, `gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. Any other value gets a 400 that lists the supported models. `thinkingLevel` must be `low`, `medium` or `high`; leave it out for the model default. It is allowed for `models/gemini-live-1`, `models/gemini-live-duplex-1`, `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`; `models/gemini-3.8-live` returns 400. `parameters.output_audio_codec` is an optional opt-in.
+`model` is optional and defaults to `models/gemini-live-duplex-1`; it may also be `models/gemini-live-1`, `gemini-4-live`, `models/gemini-3.8-live` or `models/gemini-3.8-live-extended-thinking`. Any other value gets a 400 that lists the supported models. `thinkingLevel` must be `low`, `medium` or `high`; leave it out for the model default. It is allowed for `models/gemini-live-1`, `models/gemini-live-duplex-1`, `gemini-4-live` and `models/gemini-3.8-live-extended-thinking`; `models/gemini-3.8-live` returns 400. The v3 API has no `output_audio_codec`; a v2 `parameters` field is ignored.
 
 ## Customize
 
@@ -138,7 +135,7 @@ API contract (FastAPI, reached by the browser as `/api/*`). Successful responses
 - Model dropdown (a custom listbox): options live in `MODELS` in `web/src/lib/models.ts`, each with a label, a hint line and whether it takes a thinking level. Change the preselected model with `DEFAULT_MODEL` there. To remove an option, delete its entry; to offer only one model, keep a single entry and drop `<ModelSelect>` from `<ModelChoice>`. Server side, `DEFAULT_MODEL` (used when a request has no `model`) and the accepted list `DEMO_MODELS` are in `server/src/agent.py`; `THINKING_MODELS` lists the models that take a thinking level.
 - Default thinking level: the web client sends none until the user picks one. Set the initial state in `web/src/components/LandingPage.tsx` (`useState<ThinkingLevel | undefined>`), or default `thinking_level` in `server/src/agent.py`. Levels are listed in `web/src/lib/models.ts` and `THINKING_LEVELS` in `agent.py`.
 - Voice: the SDK default is `Puck`. `GeminiLive` accepts a `voice` argument; pass it in `mllm_kwargs` in `agent.py`.
-- Session options: change `parameters` or `advanced_features` in `agent.py`. Keep secrets in `server/.env.local`.
+- Session options: change `create_async_session(...)` (`max_duration`, `idle_timeout`, `audio_scenario`) in `agent.py`. v3 has no `parameters` or `advanced_features`; RTM delivery is always on. Keep secrets in `server/.env.local`.
 - Ports: set `PORT` for FastAPI and point `AGENT_BACKEND_URL` at it (`dev:parallel` does this on `8110`).
 - UI: edit components under `web/src/components/`. Keep RTC and RTM lifecycle in `LandingPage.tsx` and `ConversationComponent.tsx`.
 - New API route: add it in `server/src/server.py`, add a rewrite in `web/next.config.ts`, add a helper in `web/src/services/api.ts`, then extend `web/scripts/verify-api-contracts.ts`.
@@ -160,7 +157,8 @@ Success means every command exits 0. In a live run, the page connects, the agent
 
 ## Gotchas
 
-- Do not set the endpoint URL or headers by hand. The SDK routes each supported model from the model name alone.
+- Do not set the endpoint URL or headers by hand. The SDK starts an ephemeral v3 session and adds `agora-feature: gemini` from the model name alone.
+- `agora-agents==3.0.0b1` drops `thinking_level` for plain `models/gemini-3.8-live`; the recipe rejects one with a 400 instead.
 - `GOOGLE_API_KEY`, `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` are all required. If one is missing, the backend still starts but every route returns 500.
 - The thinking-level step slider (Default, Low, Medium, High) is hidden for Gemini 3.8 Live, and `LandingPage.handleModelChange` clears the level when you switch to it, so the request never carries one. If you add a model, set its `thinking` flag in `MODELS` to match `THINKING_MODELS` on the server.
 - A model outside `models/gemini-live-duplex-1`, `models/gemini-live-1`, `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` (including `gemini-4-live-translate`), or a `thinkingLevel` other than `low`, `medium` or `high`, is rejected with a 400. So is any thinking level with `models/gemini-3.8-live`.

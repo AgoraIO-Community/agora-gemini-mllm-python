@@ -14,7 +14,7 @@
 
 CORS middleware: `allow_origins=["*"]`, `allow_credentials=True`.
 
-`StartAgentRequest.parameters` is optional — the handler only reads `output_audio_codec` from it today.
+`StartAgentRequest` has no `parameters` field in v3: the v3 API has no `output_audio_codec`. A client that still sends `parameters` is not rejected; the field is ignored.
 
 `get_config` treats missing, zero, and negative UIDs as "generate a random user UID" and returns the generated value. This keeps the single RTC+RTM token usable for RTM, where `0` is not a valid login subject.
 
@@ -51,7 +51,7 @@ CORS middleware: `allow_origins=["*"]`, `allow_credentials=True`.
   "msg": "success",
   "data": {
     "app_id": "string",
-    "token": "string",          // built by generate_convo_ai_token, token_expire=3600
+    "token": "string",          // built by generate_client_token (RTC + RTM), token_expire=3600
     "uid": "string",            // serialized number
     "channel_name": "string",
     "agent_uid": "string"
@@ -64,14 +64,10 @@ The same token grants RTC and RTM privileges.
 ## Gemini MLLM Agent Payload
 
 `server/src/agent.py` uses the SDK builder with one `GeminiLive` provider.
-`model` must be one of the three supported models (any other value is rejected with 400, listing them). `thinkingLevel` (`low`, `medium`, `high`) is optional and
-any other value is rejected with 400; it is also rejected for `models/gemini-3.8-live` (the web UI hides the slider for that model and never sends one); unset omits `mllm.params.thinking_level` (model default). all supported models send
-the greeting (`mllm.greeting_message`) and system prompt (`mllm.params.instructions`), so the agent
-speaks first. No VAD settings. The `/join` body is the SDK's GA Gemini Live body: `advanced_features {enable_mllm, enable_rtm}`,
-`agent_rtc_uid`, `channel`, `mllm {vendor, url, api_key, greeting_message, params {model, voice, transcribe_agent, transcribe_user, instructions, optional thinking_level}}`, `parameters {audio_scenario: "default", data_channel: "rtm", enable_metrics, enable_error_message}`,
-`remote_rtc_uids`, `token`; `asr`, `llm`, `tts`, and `mllm.enable` are absent (`mllm.enable` would stop RTM `message.metrics`). The SDK selects the Agora
-route and headers automatically, then starts in the requester's
-RTC channel. No separate STT, LLM, or TTS vendor is configured.
+`model` must be one of the five supported models (any other value is rejected with 400, listing them). `thinkingLevel` (`low`, `medium`, `high`) is optional and
+any other value is rejected with 400; it is also rejected for `models/gemini-3.8-live` (the web UI hides the slider for that model and never sends one); unset omits `mllm.params.thinking_level` (model default). All supported models send
+the greeting (`agent.greeting`) and system prompt (`agent.instructions`), so the agent
+speaks first. The v3 body is `agent {instructions, greeting {mode: text, text}, pipeline {mode: realtime, mllm {vendor, model, credential {mode: byok, fields {api_key}}, params {voice: Puck, transcribe_agent, transcribe_user, optional thinking_level}}}}`, `transport {type: rtc, channel, uid, subscribe_uids, token, audio_scenario: chorus}` and `lifecycle {max_duration_ms: 3600000}`, sent to `POST /v1/projects/{appid}/sessions/ephemeral` on `https://agents.api.agora.io`. Duplex sends `vendor: gemini_duplex`, the Interactions `url`, `params {optional thinking_level}` and `pipeline.turn_detection {type: server_vad}`. The SDK adds `agora-feature: gemini` for the early access models (duplex, `models/gemini-live-1`, `gemini-4-live`); the 3.8 models need no header. `asr`, `llm` and `tts` never appear. No separate STT, LLM, or TTS vendor is configured.
 
 ## RTM Event Shapes (Client-Side)
 
