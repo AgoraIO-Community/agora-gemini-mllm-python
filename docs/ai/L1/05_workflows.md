@@ -20,9 +20,9 @@
 Edit `server/src/agent.py`:
 
 - **Model selection/voice:** edit `DEMO_MODELS` and `GeminiLive(...)` arguments. `DEFAULT_MODEL` and `DEMO_MODELS` in `server/src/agent.py` list the accepted models. The web start request sends the model picked in the pre-call card: the options, `DEFAULT_MODEL` (`models/gemini-live-duplex-1`) and which models show a thinking level are in `web/src/lib/models.ts` (`MODELS`), with an optional thinking level (`THINKING_LEVELS` in `server/src/agent.py`, from the SDK's `GEMINI_THINKING_LEVELS`, and in `web/src/lib/models.ts`). To remove an option, delete it from `MODELS`; keep it in sync with `DEMO_MODELS`.
-- **Prompt/greeting:** edit `AGENT_INSTRUCTIONS` and `AGENT_GREETING` in `server/src/agent.py`. They go to `GeminiLive(instructions=..., greeting_message=...)` (`mllm.params.instructions`, `mllm.greeting_message`). Keep the text in step with the Next.js and Go recipes and update the pinned text in `server/tests/test_agent.py`.
-- **Minimal body:** the `/join` request carries the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM, the transcribe flags, the metrics/error flags, and the persona and optional thinking level. There is no VAD, idle timeout, or string-uid flag. Adding any optional key means updating `test_join_body_matches_the_ga_gemini_body` in `server/tests/test_agent.py`.
-- **Session:** `create_async_session(...)` takes channel, UIDs, and `expires_in` (token lifetime, not sent in the body).
+- **Prompt/greeting:** edit `AGENT_INSTRUCTIONS` and `AGENT_GREETING` in `server/src/agent.py`. They go to `AgoraAgent(instructions=..., greeting=...)` (`agent.instructions`, `agent.greeting`). Keep the text in step with the Next.js and Go recipes and update the pinned text in `server/tests/test_agent.py`.
+- **Minimal body:** the ephemeral session request carries `agent {instructions, greeting, pipeline {mode: realtime, mllm}}`, `transport` and `lifecycle {max_duration_ms}`. The non-duplex `mllm.params` is `voice: Puck`, the transcribe flags and the optional thinking level. There is no VAD (except server VAD for duplex) or idle timeout. Adding any optional key means updating `test_gemini_live_start_body` in `server/tests/test_agent.py`.
+- **Session:** `create_async_session(...)` takes channel, UIDs, and `max_duration` (seconds, sent as `lifecycle.max_duration_ms`; matches the one-hour token).
 
 After editing, run `bun run verify:backend && bun run verify:web:api`.
 
@@ -60,7 +60,7 @@ bun run dev
 
 ## Token Renewal
 
-The browser receives `token-privilege-will-expire` from RTC and calls `getConfig()` twice — once with the RTC `client.uid`, once with the stored `agoraData.uid`. The Python backend re-issues RTM-capable RTC tokens via `generate_convo_ai_token`. If a request passes `uid=0`, the backend generates a non-zero UID because Agora RTC treats `0` as auto-assign but RTM token subjects cannot use `0`.
+The browser receives `token-privilege-will-expire` from RTC and calls `getConfig()` twice — once with the RTC `client.uid`, once with the stored `agoraData.uid`. The Python backend re-issues RTM-capable RTC tokens via `generate_client_token`. If a request passes `uid=0`, the backend generates a non-zero UID because Agora RTC treats `0` as auto-assign but RTM token subjects cannot use `0`.
 
 ## Update Module Guides After Behavior Changes
 

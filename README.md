@@ -52,7 +52,7 @@ The pre-call card has a model dropdown with five options:
 | Gemini 3.8 Live | `models/gemini-3.8-live` | `GeminiLive` | Not supported | A thinking level returns 400. |
 | Gemini 3.8 Extended Thinking | `models/gemini-3.8-live-extended-thinking` | `GeminiLive` | Optional | |
 
-Gemini Live Duplex 1 and Gemini Live 1 need `agora-agents` 2.20.0 or later. The SDK also supports `gemini-4-live-translate` for speech translation; this demo is conversational and does not offer it.
+The recipe pins the v3 SDK, `agora-agents==3.0.0b1`, and runs on the Conversational AI v3 platform (`https://agents.api.agora.io`). Every model starts as an ephemeral session; the SDK adds `agora-feature: gemini` for Duplex 1, Live 1 and 4 Live. The v2 version is on the [`v2` branch](https://github.com/AgoraIO-Community/agora-gemini-mllm-python/tree/v2). The SDK also supports `gemini-4-live-translate` for speech translation; this demo is conversational and does not offer it.
 
 The code refers to the two new models through the SDK constants `GeminiLiveModels.LIVE_1` and `GeminiLiveDuplexModels.LIVE_DUPLEX_1`. For Duplex 1 the recipe sends none of the unsupported settings, and no transcription flags.
 

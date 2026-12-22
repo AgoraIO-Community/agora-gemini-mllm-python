@@ -76,7 +76,7 @@ agora project use my-first-voice-agent
 agora project env write .env.local
 ```
 
-**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM (Gemini Live Duplex 1 uses `GeminiLiveDuplex`). The browser has a model dropdown with `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only) preselected; the API also accepts `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` in `model`. `thinkingLevel` (`low`, `medium`, or `high`) is optional and not allowed for plain `models/gemini-3.8-live`. The FastAPI sample uses `AsyncAgora`; the SDK handles host routing and headers for the Gemini Live models automatically. `agora-agents>=2.20.0,<3.0.0` is installed from PyPI by `bash scripts/setup_venv.sh`.
+**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM (Gemini Live Duplex 1 uses `GeminiLiveDuplex`). The browser has a model dropdown with `models/gemini-live-duplex-1` (Gemini Live Duplex 1, English only) preselected; the API also accepts `models/gemini-live-1` (Gemini Live 1), `gemini-4-live`, `models/gemini-3.8-live` and `models/gemini-3.8-live-extended-thinking` in `model`. `thinkingLevel` (`low`, `medium`, or `high`) is optional and not allowed for plain `models/gemini-3.8-live`. The FastAPI sample uses `AsyncAgora`; each session is an ephemeral v3 session on `https://agents.api.agora.io`, and the SDK adds the `agora-feature: gemini` header for the early access models automatically. `agora-agents==3.0.0b1` (the v3 SDK, a pre-release pinned exactly) is installed from PyPI by `bash scripts/setup_venv.sh`.
 
 ### 2. Install Dependencies
 
@@ -152,6 +152,6 @@ The repo-level `bun run verify:local:fastapi` check exercises this FastAPI app t
 This project uses `agora-agents` (import `agora_agent`):
 - Package: `agora_agent`
 - Agent builder: `agora_agent.agentkit.Agent` with fluent `.with_llm()` / `.with_tts()` / `.with_stt()` API
-- Preview vendor: `GeminiLive` from `agora_agent.agentkit.preview`
+- MLLM vendors: `GeminiLive` and `GeminiLiveDuplex` from `agora_agent`
 - The SDK handles routing and headers for the Gemini Live models; the recipe never sets them
-- Token: `agora_agent.agentkit.token.generate_convo_ai_token`
+- Token: `agora_agent.generate_client_token` (RTC + RTM for the browser)
